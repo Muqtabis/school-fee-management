@@ -105,6 +105,11 @@ app.use(
 );
 
 app.use(
+    "/audit",
+    require("./routes/audit")
+);
+
+app.use(
     "/documents",
     require("./routes/documents")
 );

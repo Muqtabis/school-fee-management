@@ -102,6 +102,12 @@ const PAGES = [
         description: "Manage staff accounts, roles, and page access permissions."
     },
     {
+        key: "audit_logs",
+        label: "Audit Logs",
+        path: "/audit-logs",
+        description: "Recent activity across the ERP — mirrors the dashboard's recent activity feed."
+    },
+    {
         key: "class_management",
         label: "Class Management",
         path: "/class-management",
@@ -207,7 +213,8 @@ const STAFF_ROLE_PAGES = [
     "expenses",
     "incomes",
     "teacher_attendance",
-    "tests"
+    "tests",
+    "audit_logs"
 ];
 
 const TEACHER_ROLE_PAGES = [

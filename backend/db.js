@@ -861,6 +861,9 @@ async function runInitializeDatabase() {
                 FOREIGN KEY(teacherId) REFERENCES users(id) ON DELETE SET NULL
             )
         `);
+        // Named break / assembly / PT rows in a timetable.
+        await addColumnIfMissing("timetable_slots", "breakLabel", "TEXT");
+
         await run(`CREATE INDEX IF NOT EXISTS idx_timetable_slots_class ON timetable_slots(className)`);
         await run(`CREATE INDEX IF NOT EXISTS idx_timetable_slots_teacher ON timetable_slots(teacherId)`);
 

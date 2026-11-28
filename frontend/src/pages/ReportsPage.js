@@ -16,6 +16,8 @@ function ReportsPage() {
     const [rawStudents, setRawStudents] = useState([]);
     const [classStructures, setClassStructures] = useState([]);
     const [tcConcededFee, setTcConcededFee] = useState(0);
+    const [feeConceded, setFeeConceded] = useState(0);
+    const [prevDuesConceded, setPrevDuesConceded] = useState(0);
     const [reportData, setReportData] = useState({
         academicYear: null,
         totalStudents: 0,
@@ -124,14 +126,25 @@ function ReportsPage() {
             setRawStudents(students);
             setClassStructures(structures);
 
-            // TC Conceded Fee = sum of remaining amounts waived at TC time.
-            // Fetched on every load so it stays in sync with issued TCs.
+            // Concessions mirror the Fee Concessions page: regular fee
+            // waivers + amounts written off at TC + previous-dues waivers.
             try {
-                const tcRes = await api.get("/documents/records");
+                const [tcRes, feeRes, prevRes] = await Promise.all([
+                    api.get("/documents/records"),
+                    api.get("/concessions").catch(() => ({ data: [] })),
+                    api.get("/concessions/previous-dues").catch(() => ({ data: [] }))
+                ]);
                 const recs = Array.isArray(tcRes.data?.records) ? tcRes.data.records : [];
-                setTcConcededFee(recs.reduce((s, r) => s + Number(r.remainingAmount || 0), 0));
+                const tc = recs.reduce((s, r) => s + Number(r.remainingAmount || 0), 0);
+                const feeRows = Array.isArray(feeRes.data) ? feeRes.data : (feeRes.data?.concessions || []);
+                const fee = feeRows.reduce((s, r) => s + Number(r.effectiveConcession || r.concessionAmount || 0), 0);
+                const prevRows = Array.isArray(prevRes.data) ? prevRes.data : (prevRes.data?.students || []);
+                const prev = prevRows.reduce((s, r) => s + Number(r.previousDuesConcession || 0), 0);
+                setTcConcededFee(tc);
+                setFeeConceded(fee);
+                setPrevDuesConceded(prev);
             } catch (e) {
-                setTcConcededFee(0);
+                setTcConcededFee(0); setFeeConceded(0); setPrevDuesConceded(0);
             }
         } catch (error) {
             console.error("REPORT FETCH ERROR:", error);
@@ -621,11 +634,12 @@ function ReportsPage() {
         },
         "Pending Fees": { value: money(classTotals.balance), small: selectedClass === "all" ? "Outstanding across all classes" : `Outstanding for Class ${selectedClass}`, tone: classTotals.balance > 0 ? "negative-balance" : "positive-balance" },
         "Concession": {
-            value: money(tcConcededFee),
+            value: money(feeConceded + tcConcededFee + prevDuesConceded),
             small: "Concessions granted",
             rows: [
+                { name: "Fees Concession", value: money(feeConceded) },
                 { name: "TC Written Off", value: money(tcConcededFee) },
-                { name: "Previous Dues Conceded", value: money(0) }
+                { name: "Previous Dues Conceded", value: money(prevDuesConceded) }
             ]
         },
         "Collection Mode": {

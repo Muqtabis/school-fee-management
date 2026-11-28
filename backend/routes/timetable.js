@@ -28,6 +28,9 @@ router.get("/meta", requirePage("timetable"), controller.getEditorMeta);
 router.get("/my/schedule", controller.getMySchedule);
 router.get("/my/classes", controller.getMyClassTimetables);
 
+// --- all slots (for live clash detection in the editor) ---
+router.get("/all", controller.getAllSlots);
+
 // --- one class's grid (read) and its save (grant required) ---
 router.get("/:className", controller.getTimetable);
 router.put("/:className", requirePage("timetable"), controller.saveTimetable);

@@ -81,7 +81,7 @@ exports.getTimetable = async (req, res) => {
 
         const slots = await allQ(
             `SELECT
-                t.periodNumber, t.startTime, t.endTime, t.dayOfWeek,
+                t.periodNumber, t.startTime, t.endTime, t.dayOfWeek, t.breakLabel,
                 t.subjectId, s.subjectName, t.teacherId, u.name AS teacherName
              FROM timetable_slots t
              LEFT JOIN subjects s ON s.id = t.subjectId
@@ -98,6 +98,7 @@ exports.getTimetable = async (req, res) => {
                     periodNumber: s.periodNumber,
                     startTime: s.startTime || "",
                     endTime: s.endTime || "",
+                    breakLabel: s.breakLabel || "",
                     cells: {}
                 };
             }
@@ -114,6 +115,26 @@ exports.getTimetable = async (req, res) => {
     } catch (error) {
         console.error("Timetable getTimetable Error:", error);
         res.status(500).json({ success: false, message: "Unable to load the timetable." });
+    }
+};
+
+// =====================================================
+// ALL SLOTS — used by the editor to flag live teacher clashes
+// across classes before saving.
+// =====================================================
+exports.getAllSlots = async (req, res) => {
+    try {
+        const rows = await allQ(
+            `SELECT t.className, t.dayOfWeek, t.periodNumber, t.teacherId, t.subjectId,
+                    s.subjectName, u.name AS teacherName, t.breakLabel
+             FROM timetable_slots t
+             LEFT JOIN subjects s ON s.id = t.subjectId
+             LEFT JOIN users u ON u.id = t.teacherId`
+        );
+        res.json({ success: true, slots: rows });
+    } catch (error) {
+        console.error("Timetable getAllSlots Error:", error);
+        res.status(500).json({ success: false, message: "Unable to load timetable slots." });
     }
 };
 
@@ -184,8 +205,15 @@ exports.getEditorMeta = async (req, res) => {
              WHERE role IN ('teacher', 'supporting_teacher', 'principal', 'manager')
              ORDER BY name ASC`
         );
+        const subjectTeachers = await allQ(
+            `SELECT sta.subjectId, sta.teacherId
+             FROM subject_teacher_assignments sta
+             JOIN subjects s ON s.id = sta.subjectId
+             WHERE s.className = ?`,
+            [className]
+        );
 
-        res.json({ success: true, subjects, teachers });
+        res.json({ success: true, subjects, teachers, subjectTeachers });
     } catch (error) {
         console.error("Timetable getEditorMeta Error:", error);
         res.status(500).json({ success: false, message: "Unable to load editor data." });
@@ -253,6 +281,13 @@ exports.saveTimetable = async (req, res) => {
             if (endTime && !TIME_RE.test(endTime)) {
                 return res.status(400).json({ success: false, message: `Invalid end time "${endTime}" (use HH:MM).` });
             }
+            if (startTime && endTime && startTime >= endTime) {
+                return res.status(400).json({
+                    success: false,
+                    message: `Period ${periodNumber}: end time must be after start time.`
+                });
+            }
+            const breakLabel = String(row?.breakLabel || "").trim().slice(0, 40);
 
             const cells = Array.isArray(row?.cells) ? row.cells : [];
             const seenDays = new Set();
@@ -304,7 +339,7 @@ exports.saveTimetable = async (req, res) => {
                 inserts.push([
                     className, day, periodNumber,
                     startTime || null, endTime || null,
-                    subjectId, teacherId, req.user.id
+                    subjectId, teacherId, breakLabel || null, req.user.id
                 ]);
             }
         }
@@ -332,8 +367,8 @@ exports.saveTimetable = async (req, res) => {
             for (const row of inserts) {
                 await runQ(
                     `INSERT INTO timetable_slots
-                     (className, dayOfWeek, periodNumber, startTime, endTime, subjectId, teacherId, createdBy)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                     (className, dayOfWeek, periodNumber, startTime, endTime, subjectId, teacherId, breakLabel, createdBy)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                     row
                 );
             }
@@ -348,8 +383,32 @@ exports.saveTimetable = async (req, res) => {
             action: "timetable_saved",
             entityType: "timetable",
             entityId: className,
-            details: { periods: seenPeriods.size, slots: inserts.length }
-        });
+            details: { periods: seenPeriods.size, slots: inserts.length, teachersAffected: [...new Set(teacherSlots.map((t) => t.teacherId))].length }
+        }).catch(() => {});
+
+        // Alert affected teachers through the existing staff notice feed.
+        try {
+            const teacherIds = [...new Set(teacherSlots.map((t) => t.teacherId))];
+            if (teacherIds.length) {
+                const affected = await allQ(
+                    `SELECT role FROM users WHERE id IN (${teacherIds.map(() => "?").join(",")})`,
+                    teacherIds
+                );
+                const roles = [...new Set(affected.map((u) => u.role).filter((r) => r === "teacher" || r === "supporting_teacher"))];
+                const now = new Date().toISOString();
+                for (const role of roles) {
+                    await runQ(
+                        `INSERT INTO notices (title, body, audience, publishDate, pinned, createdBy, createdByName, createdAt)
+                         VALUES (?, ?, ?, ?, 0, ?, ?, ?)`,
+                        [`Timetable updated — ${className}`,
+                         `Your weekly timetable for ${className} has changed. Check My Schedule for the latest periods.`,
+                         role, now.slice(0, 10), req.user.id, req.user.name || "Admin", now]
+                    );
+                }
+            }
+        } catch (noticeError) {
+            console.error("Timetable notice error:", noticeError);
+        }
 
         res.json({ success: true, message: "Timetable saved." });
     } catch (error) {
