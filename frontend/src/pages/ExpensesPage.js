@@ -10,6 +10,7 @@ import Sidebar
 
 import Navbar
     from "../components/Navbar";
+import Pagination from "../components/Pagination";
 
 import ExpenseForm
     from "../components/ExpenseForm";
@@ -359,6 +360,8 @@ function ExpensesPage() {
     const [reverseRequests, setReverseRequests] = useState([]);
     const [editRequests, setEditRequests] = useState([]);
     const [tab, setTab] = useState("completed");
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(20);
 
     const fetchReverseRequests = async () => {
         if (!isApprover) return;
@@ -429,6 +432,7 @@ function ExpensesPage() {
         [filteredExpenses]
     );
     const visibleExpenses = tab === "reversed" ? reversedExpenses : completedExpenses;
+    const pagedExpenses = useMemo(() => visibleExpenses.slice((page - 1) * limit, page * limit), [visibleExpenses, page, limit]);
 
     return (
 
@@ -779,7 +783,7 @@ function ExpensesPage() {
 
                                     ) : (
 
-                                        visibleExpenses.map(
+                                        pagedExpenses.map(
                                             expense => (
 
                                                 <tr
@@ -937,6 +941,7 @@ function ExpensesPage() {
                             </tbody>
 
                         </table>
+                        <Pagination page={page} pages={Math.ceil(visibleExpenses.length / limit)} total={visibleExpenses.length} limit={limit} onPage={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
 
                     </div>
                     )}

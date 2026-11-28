@@ -30,6 +30,7 @@ const PAGE_TITLES = {
   "/settings": "Settings",
   "/my-profile": "My Profile",
   "/audit-logs": "Audit Logs",
+  "/attendance-register": "Attendance Register",
   "/users": "User Management",
 };
 

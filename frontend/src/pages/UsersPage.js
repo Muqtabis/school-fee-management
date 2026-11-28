@@ -5,6 +5,7 @@ import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
 import PromptDialog from "../components/PromptDialog";
 import OverlayDialog from "../components/OverlayDialog";
+import Pagination from "../components/Pagination";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 
@@ -26,6 +27,8 @@ function UsersPage() {
     const isAdmin = currentUser?.role === "admin";
 
     const [users, setUsers] = useState([]);
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(20);
     const [loading, setLoading] = useState(true);
 
     // Role filter tabs — with many staff accounts, jumping straight
@@ -37,6 +40,7 @@ function UsersPage() {
         () => (roleFilter === "All" ? users : users.filter((u) => u.role === roleFilter)),
         [users, roleFilter]
     );
+    const pagedUsers = useMemo(() => visibleUsers.slice((page - 1) * limit, page * limit), [visibleUsers, page, limit]);
 
     // Master list of assignable pages (from backend registry).
     const [pageRegistry, setPageRegistry] = useState([]);
@@ -474,7 +478,7 @@ function UsersPage() {
                                         </td>
                                     </tr>
                                 ) : (
-                                    visibleUsers.flatMap((user) => {
+                                    pagedUsers.flatMap((user) => {
                                         const rows = [
                                         <tr key={user.id}>
                                             <td data-label="Name">{user.name}</td>
@@ -609,6 +613,7 @@ function UsersPage() {
                                 )}
                             </tbody>
                         </table>
+                        <Pagination page={page} pages={Math.ceil(visibleUsers.length / limit)} total={visibleUsers.length} limit={limit} onPage={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
                     </div>
 
                 </div>

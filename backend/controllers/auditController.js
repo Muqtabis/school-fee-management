@@ -9,6 +9,15 @@ const FINANCIAL_ACTIONS = new Set([
     "REVERSE_REQUESTED", "REVERSE_APPROVED", "INCOME_CREATED", "INCOME_UPDATED"
 ]);
 
+// Actions worth surfacing as high-risk in the audit UI.
+const HIGH_RISK_ACTIONS = new Set([
+    "PAYMENT_REVERSED", "PAYMENT_EDITED", "PAYMENT_REVERSE_APPROVED",
+    "EXPENSE_EDIT_APPROVED", "INCOME_EDIT_APPROVED",
+    "USER_PROFILE_UPDATED", "PASSWORD_RESET", "USER_DELETED",
+    "EXAM_DELETED", "TC_ISSUED", "TC_UPDATED", "HOLIDAY_CREATED", "HOLIDAY_DELETED",
+    "timetable_saved"
+]);
+
 const SORTABLE = {
     action: "a.action",
     user: "u.name",
@@ -16,25 +25,18 @@ const SORTABLE = {
     when: "a.createdAt"
 };
 
-exports.listAuditLogs = async (req, res) => {
-    const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 20));
+const buildWhere = (req) => {
+    const clauses = [];
+    const params = [];
     const q = String(req.query.q || "").trim();
     const from = String(req.query.from || "").trim();
     const to = String(req.query.to || "").trim();
     const action = String(req.query.action || "").trim();
     const module = String(req.query.module || "").trim();
     const userId = Number(req.query.userId) || null;
-    const sortKey = String(req.query.sort || "when");
-    const sort = SORTABLE[sortKey] ? sortKey : "when";
-    const dir = String(req.query.dir || "desc").toLowerCase() === "asc" ? "ASC" : "DESC";
-
-    const clauses = [];
-    const params = [];
     const fullAccess = req.user.role === "admin" || req.user.role === "accountant";
     if (!fullAccess) {
-        const marks = [...FINANCIAL_ACTIONS].map(() => "?").join(",");
-        clauses.push(`a.action NOT IN (${marks})`);
+        clauses.push(`a.action NOT IN (${[...FINANCIAL_ACTIONS].map(() => "?").join(",")})`);
         params.push(...FINANCIAL_ACTIONS);
     }
     if (from) { clauses.push("a.createdAt >= ?"); params.push(from); }
@@ -42,12 +44,25 @@ exports.listAuditLogs = async (req, res) => {
     if (action) { clauses.push("a.action = ?"); params.push(action); }
     if (module) { clauses.push("a.entityType = ?"); params.push(module); }
     if (userId) { clauses.push("a.userId = ?"); params.push(userId); }
+    if (String(req.query.risk || "") === "true" || String(req.query.risk || "") === "1") {
+        clauses.push(`a.action IN (${[...HIGH_RISK_ACTIONS].map(() => "?").join(",")})`);
+        params.push(...HIGH_RISK_ACTIONS);
+    }
     if (q) {
         clauses.push("(LOWER(a.action) LIKE ? OR LOWER(COALESCE(u.name,'')) LIKE ? OR LOWER(a.entityType) LIKE ? OR LOWER(COALESCE(a.details,'')) LIKE ?)");
         const like = `%${q.toLowerCase()}%`;
         params.push(like, like, like, like);
     }
-    const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+    return { where: clauses.length ? `WHERE ${clauses.join(" AND ")}` : "", params };
+};
+
+exports.listAuditLogs = async (req, res) => {
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 20));
+    const sortKey = String(req.query.sort || "when");
+    const sort = SORTABLE[sortKey] ? sortKey : "when";
+    const dir = String(req.query.dir || "desc").toLowerCase() === "asc" ? "ASC" : "DESC";
+    const { where, params } = buildWhere(req);
 
     try {
         const countRows = await allQuery(
@@ -83,5 +98,31 @@ exports.listAuditLogs = async (req, res) => {
     } catch (error) {
         console.error("Audit Logs Error:", error);
         res.status(500).json({ success: false, message: "Unable to load audit logs." });
+    }
+};
+
+// CSV export of the filtered audit trail (no pagination limit).
+exports.exportAuditLogs = async (req, res) => {
+    const { where, params } = buildWhere(req);
+    try {
+        const rows = await allQuery(
+            `SELECT a.id, a.action, a.entityType, a.entityId, a.details, a.createdAt,
+                    u.name AS userName, u.role AS userRole
+             FROM audit_logs a LEFT JOIN users u ON u.id = a.userId
+             ${where} ORDER BY a.createdAt DESC, a.id DESC`,
+            params
+        );
+        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const lines = [["ID", "Action", "By", "Role", "Module", "Record ID", "When", "Details"].map(esc).join(",")];
+        rows.forEach((r) => lines.push([
+            r.id, r.action, r.userName || "System", r.userRole || "", r.entityType || "",
+            r.entityId ?? "", r.createdAt, r.details || ""
+        ].map(esc).join(",")));
+        res.setHeader("Content-Type", "text/csv; charset=utf-8");
+        res.setHeader("Content-Disposition", `attachment; filename="AuditLogs_${new Date().toISOString().slice(0, 10)}.csv"`);
+        res.send(lines.join("\n"));
+    } catch (error) {
+        console.error("Audit export error:", error);
+        res.status(500).json({ success: false, message: "Unable to export audit logs." });
     }
 };

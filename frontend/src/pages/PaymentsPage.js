@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
 import PaymentForm from "../components/PaymentForm";
+import Pagination from "../components/Pagination";
 import PromptDialog from "../components/PromptDialog";
 import SummaryTable from "../components/SummaryTable";
 import api from "../services/api";
@@ -23,6 +24,8 @@ function PaymentsPage() {
     });
     const [activeYear, setActiveYear] = useState("");
     const [paymentTab, setPaymentTab] = useState("completed");
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(20);
 
     const completedPayments = useMemo(
         () => payments.filter((p) => p.status !== "reversed"),
@@ -32,6 +35,8 @@ function PaymentsPage() {
         () => payments.filter((p) => p.status === "reversed"),
         [payments]
     );
+    const activePayments = paymentTab === "reversed" ? reversedPayments : completedPayments;
+    const pagedPayments = activePayments.slice((page - 1) * limit, page * limit);
 
     useEffect(() => {
         loadInitialData();
@@ -364,13 +369,16 @@ function PaymentsPage() {
 
                     {paymentTab === "completed" && (
                         <div style={{ marginTop: "14px" }}>
-                            <SummaryTable payments={completedPayments} onReverse={reversePayment} onEdit={openEditPayment} />
+                            <SummaryTable payments={pagedPayments} onReverse={reversePayment} onEdit={openEditPayment} />
                         </div>
                     )}
                     {paymentTab === "reversed" && isApprover && (
                         <div style={{ marginTop: "14px" }}>
-                            <SummaryTable payments={reversedPayments} onReverse={reversePayment} onEdit={openEditPayment} onEditReason={isApprover ? (p) => setReasonTarget(p) : undefined} />
+                            <SummaryTable payments={pagedPayments} onReverse={reversePayment} onEdit={openEditPayment} onEditReason={isApprover ? (p) => setReasonTarget(p) : undefined} />
                         </div>
+                    )}
+                    {(paymentTab === "completed" || paymentTab === "reversed") && (
+                        <Pagination page={page} pages={Math.ceil(activePayments.length / limit)} total={activePayments.length} limit={limit} onPage={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
                     )}
                 </div>
             </div>

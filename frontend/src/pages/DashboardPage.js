@@ -462,11 +462,19 @@ function DashboardPage() {
                     {/* Latest school notices */}
                     {notices.length > 0 && (
                         <div className="dashboard-table" style={{ marginTop: "24px" }}>
-                            <h3>📢 Latest Notices</h3>
+                            <h3>Latest Notices</h3>
+                            {notices.filter((n) => n.pinned).length > 0 && (
+                                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "8px 0 12px", borderBottom: "1px solid #E2E8F0" }}>
+                                    <span style={{ fontSize: 11, fontWeight: 700, color: "#7A1235", textTransform: "uppercase" }}>Pinned</span>
+                                    {notices.filter((n) => n.pinned).map((n) => (
+                                        <span key={n.id} className="payment-badge mode-default" title={n.body}>{n.title}</span>
+                                    ))}
+                                </div>
+                            )}
                             {notices.map((n) => (
                                 <div key={n.id} style={{ padding: "10px 0", borderBottom: "1px solid #E2E8F0" }}>
                                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                                        <strong style={{ fontSize: 13 }}>{n.pinned ? "📌 " : ""}{n.title}</strong>
+                                        <strong style={{ fontSize: 13 }}>{n.title}</strong>
                                         <span className="payment-badge mode-default">{n.audience}</span>
                                     </div>
                                     <p style={{ margin: "5px 0 0", fontSize: 12, color: "#475569", whiteSpace: "pre-wrap" }}>{n.body}</p>

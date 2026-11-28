@@ -10,6 +10,7 @@ import Sidebar
 
 import Navbar
     from "../components/Navbar";
+import Pagination from "../components/Pagination";
 
 import IncomeForm
     from "../components/IncomeForm";
@@ -368,6 +369,8 @@ function IncomesPage() {
     const [reverseRequests, setReverseRequests] = useState([]);
     const [editRequests, setEditRequests] = useState([]);
     const [tab, setTab] = useState("completed");
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(20);
 
     const fetchReverseRequests = async () => {
         if (!isApprover) return;
@@ -436,6 +439,7 @@ function IncomesPage() {
         [filteredIncomes]
     );
     const visibleIncomes = tab === "reversed" ? reversedIncomes : completedIncomes;
+    const pagedIncomes = useMemo(() => visibleIncomes.slice((page - 1) * limit, page * limit), [visibleIncomes, page, limit]);
 
     return (
 
@@ -786,7 +790,7 @@ function IncomesPage() {
 
                                     ) : (
 
-                                        visibleIncomes.map(
+                                        pagedIncomes.map(
                                             income => (
 
                                                 <tr
@@ -944,6 +948,7 @@ function IncomesPage() {
                             </tbody>
 
                         </table>
+                        <Pagination page={page} pages={Math.ceil(visibleIncomes.length / limit)} total={visibleIncomes.length} limit={limit} onPage={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
 
                     </div>
                     )}

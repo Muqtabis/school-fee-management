@@ -585,6 +585,7 @@ async function runInitializeDatabase() {
 
         // Scope may be missing on older databases.
         await addColumnIfMissing("holidays", "scope", "TEXT NOT NULL DEFAULT 'both'");
+    await addColumnIfMissing("holidays", "noticeId", "INTEGER");
 
         // Sundays are pre-coded: never stored as declarations or per-staff rows.
         await run(`DELETE FROM holidays WHERE type = 'weekly' OR strftime('%w', holidayDate) = '0'`);
@@ -1114,6 +1115,25 @@ async function migrateDatabase() {
             createdBy INTEGER,
             createdByName TEXT,
             createdAt TEXT
+        )
+    `);
+    // Advanced notice fields: categories, targeted delivery, attachments,
+    // scheduling status and required acknowledgement.
+    await addColumnIfMissing("notices", "category", "TEXT NOT NULL DEFAULT 'general'");
+    await addColumnIfMissing("notices", "targetUsers", "TEXT");
+    await addColumnIfMissing("notices", "targetClasses", "TEXT");
+    await addColumnIfMissing("notices", "attachmentName", "TEXT");
+    await addColumnIfMissing("notices", "attachmentData", "TEXT");
+    await addColumnIfMissing("notices", "requireAck", "INTEGER NOT NULL DEFAULT 0");
+    await addColumnIfMissing("notices", "status", "TEXT NOT NULL DEFAULT 'live'");
+    await addColumnIfMissing("notices", "eventDate", "TEXT");
+    await run(`
+        CREATE TABLE IF NOT EXISTS notice_acks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            noticeId INTEGER NOT NULL,
+            userId INTEGER NOT NULL,
+            ackedAt TEXT NOT NULL,
+            UNIQUE(noticeId, userId)
         )
     `);
     await run(`

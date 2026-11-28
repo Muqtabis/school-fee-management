@@ -14,6 +14,12 @@ const fmtDate = (v) => {
     });
 };
 const actionLabel = (a) => String(a || "").replace(/_/g, " ");
+const HIGH_RISK = new Set([
+    "PAYMENT_REVERSED", "PAYMENT_EDITED", "PAYMENT_REVERSE_APPROVED",
+    "EXPENSE_EDIT_APPROVED", "INCOME_EDIT_APPROVED", "USER_PROFILE_UPDATED",
+    "PASSWORD_RESET", "USER_DELETED", "EXAM_DELETED", "TC_ISSUED", "TC_UPDATED",
+    "HOLIDAY_CREATED", "HOLIDAY_DELETED", "timetable_saved"
+]);
 
 export default function AuditLogsPage() {
     const [filters, setFilters] = useState({ from: "", to: "", action: "", module: "", userId: "", q: "" });
@@ -24,6 +30,11 @@ export default function AuditLogsPage() {
     const [data, setData] = useState({ rows: [], total: 0, pages: 1, facets: { actions: [], modules: [], actors: [] } });
     const [loading, setLoading] = useState(true);
     const [selected, setSelected] = useState(null);
+    const [riskOnly, setRiskOnly] = useState(false);
+    const [savedViews, setSavedViews] = useState(() => {
+        try { return JSON.parse(localStorage.getItem("audit_views") || "[]"); } catch (e) { return []; }
+    });
+    const [viewName, setViewName] = useState("");
 
     const setFilter = (key, value) => {
         setFilters((f) => ({ ...f, [key]: value }));
@@ -35,6 +46,7 @@ export default function AuditLogsPage() {
             setLoading(true);
             const params = { page, limit, sort, dir };
             Object.entries(filters).forEach(([k, v]) => { if (v) params[k] = v; });
+            if (riskOnly) params.risk = "true";
             const res = await api.get("/audit/logs", { params });
             setData(res.data || {});
         } catch (error) {
@@ -42,7 +54,7 @@ export default function AuditLogsPage() {
         } finally {
             setLoading(false);
         }
-    }, [page, limit, sort, dir, filters]);
+    }, [page, limit, sort, dir, filters, riskOnly]);
 
     useEffect(() => { load(); }, [load]);
 
@@ -51,6 +63,35 @@ export default function AuditLogsPage() {
         else { setSort(key); setDir("asc"); }
         setPage(1);
     };
+
+    const exportCsv = async () => {
+        try {
+            const params = { ...filters };
+            if (riskOnly) params.risk = "true";
+            const res = await api.get("/audit/export", { params, responseType: "blob" });
+            const url = URL.createObjectURL(new Blob([res.data], { type: "text/csv;charset=utf-8" }));
+            const a = document.createElement("a"); a.href = url;
+            a.download = `AuditLogs_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        } catch (e) { toast(e.response?.data?.message || "Unable to export audit logs."); }
+    };
+
+    const persistViews = (list) => {
+        setSavedViews(list);
+        try { localStorage.setItem("audit_views", JSON.stringify(list)); } catch (e) { /* storage unavailable */ }
+    };
+    const saveView = () => {
+        const name = viewName.trim();
+        if (!name) return toast("Enter a name for this view.");
+        persistViews([...savedViews.filter((v) => v.name !== name), { name, filters, riskOnly }]);
+        setViewName(""); toast("View saved.");
+    };
+    const applyView = (name) => {
+        const v = savedViews.find((x) => x.name === name);
+        if (!v) return;
+        setFilters(v.filters || {}); setRiskOnly(!!v.riskOnly); setPage(1);
+    };
+    const deleteView = (name) => persistViews(savedViews.filter((v) => v.name !== name));
 
     const sortMark = (key) => (sort === key ? (dir === "asc" ? " ▲" : " ▼") : "");
     const facets = data.facets || { actions: [], modules: [], actors: [] };
@@ -72,9 +113,12 @@ export default function AuditLogsPage() {
                             <h2>Audit Logs</h2>
                             <p>Full, filterable activity trail across the school ERP.</p>
                         </div>
-                        <button type="button" className="cancel-btn" onClick={load} disabled={loading}>
-                            {loading ? "Loading..." : "Refresh"}
-                        </button>
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                            <button type="button" className="cancel-btn" onClick={load} disabled={loading}>
+                                {loading ? "Loading..." : "Refresh"}
+                            </button>
+                            <button type="button" className="cancel-btn" onClick={exportCsv}>Export CSV</button>
+                        </div>
                     </div>
 
                     <div className="settings-card" style={{ marginTop: 18 }}>
@@ -101,7 +145,18 @@ export default function AuditLogsPage() {
                             </label>
                             <input type="search" className="search-input" placeholder="Search details, action, staff..."
                                 value={filters.q} onChange={(e) => setFilter("q", e.target.value)} />
-                            <button type="button" className="clear-btn" onClick={() => { setFilters({ from: "", to: "", action: "", module: "", userId: "", q: "" }); setPage(1); }}>Clear</button>
+                            <button type="button" className="clear-btn" onClick={() => setRiskOnly((v) => !v)}>{riskOnly ? "High risk only: ON" : "High risk only"}</button>
+                            <button type="button" className="clear-btn" onClick={() => { setFilters({ from: "", to: "", action: "", module: "", userId: "", q: "" }); setRiskOnly(false); setPage(1); }}>Clear</button>
+                        </div>
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 12 }}>
+                            <span style={{ fontSize: 12, color: "#64748B", fontWeight: 600 }}>Saved views</span>
+                            <select value="" onChange={(e) => applyView(e.target.value)} style={{ padding: 7, borderRadius: 6, border: "1px solid #d1d5db" }}>
+                                <option value="">Apply a view…</option>
+                                {savedViews.map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}
+                            </select>
+                            <input type="text" value={viewName} onChange={(e) => setViewName(e.target.value)} placeholder="View name" style={{ padding: 7, borderRadius: 6, border: "1px solid #d1d5db" }} />
+                            <button type="button" className="clear-btn" onClick={saveView}>Save view</button>
+                            {savedViews.map((v) => <button key={v.name} type="button" className="clear-btn" onClick={() => deleteView(v.name)} title={`Delete ${v.name}`}>{v.name} ✕</button>)}
                         </div>
                     </div>
 
@@ -128,7 +183,7 @@ export default function AuditLogsPage() {
                                 <tbody>
                                     {rows.map((a) => (
                                         <tr key={a.id} onClick={() => setSelected(a)} style={{ cursor: "pointer" }}>
-                                            <td data-label="Action"><span className="payment-badge mode-default">{actionLabel(a.action)}</span></td>
+                                            <td data-label="Action"><span className="payment-badge mode-default">{actionLabel(a.action)}</span>{HIGH_RISK.has(a.action) && <span className="payment-badge mode-upi" style={{ marginLeft: 6 }}>High risk</span>}</td>
                                             <td data-label="By">{a.userName || "System"}</td>
                                             <td data-label="Module">{a.entityType || "-"}</td>
                                             <td data-label="When">{fmtDate(a.createdAt)}</td>

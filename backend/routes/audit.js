@@ -10,4 +10,10 @@ router.get(
     c.listAuditLogs
 );
 
+router.get(
+    "/export",
+    requireRole("admin", "accountant", "principal", "manager"),
+    c.exportAuditLogs
+);
+
 module.exports = router;

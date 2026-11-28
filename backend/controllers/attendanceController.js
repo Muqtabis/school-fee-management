@@ -537,6 +537,49 @@ async function applyHoliday(holidayDate, name, type, scope, userId) {
     }
 }
 
+// Bridge from the Notice Board: a Holiday / Half-day notice marks the
+// corresponding date in the attendance tables automatically.
+exports.syncNoticeAttendance = async ({ date, name, category, scope, userId, noticeId }) => {
+    if (!isValidDate(date)) return;
+    let status;
+    if (category === "holiday") {
+        status = "holiday";
+        await runQuery(
+            `INSERT INTO holidays (holidayDate, name, type, scope, noticeId, createdBy, createdAt)
+             VALUES (?, ?, 'occasional', ?, ?, ?, ?)
+             ON CONFLICT(holidayDate) DO UPDATE SET name=excluded.name, scope=excluded.scope, noticeId=excluded.noticeId`,
+            [date, name, scope, noticeId, userId, new Date().toISOString()]
+        );
+    } else if (category === "half_day") {
+        status = "half_day";
+    } else return;
+
+    if (scope === "staff" || scope === "both") {
+        await runQuery(
+            `INSERT INTO teacher_attendance (teacherId, attendanceDate, status, markedBy)
+             SELECT id, ?, ?, ? FROM users WHERE 1=1
+             ON CONFLICT(teacherId, attendanceDate) DO UPDATE SET status=excluded.status, markedBy=excluded.markedBy`,
+            [date, status, userId]
+        );
+    }
+    if (scope === "students" || scope === "both") {
+        await runQuery(
+            `INSERT INTO student_attendance (studentId, className, attendanceDate, status, markedBy)
+             SELECT id, className, ?, ?, ? FROM students WHERE status IS NULL OR status='active'
+             ON CONFLICT(studentId, attendanceDate) DO UPDATE SET status=excluded.status, markedBy=excluded.markedBy`,
+            [date, status, userId]
+        );
+    }
+};
+
+exports.removeNoticeAttendance = async ({ date, noticeId }) => {
+    await runQuery(`DELETE FROM holidays WHERE noticeId = ?`, [noticeId]);
+    if (date) {
+        await runQuery(`DELETE FROM teacher_attendance WHERE attendanceDate = ? AND status IN ('holiday','half_day')`, [date]);
+        await runQuery(`DELETE FROM student_attendance WHERE attendanceDate = ? AND status IN ('holiday','half_day')`, [date]);
+    }
+};
+
 exports.createHoliday = async (req, res) => {
     const holidayDate = String(req.body?.date || req.body?.holidayDate || "").trim();
     const name = String(req.body?.name || "").trim();

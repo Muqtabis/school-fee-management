@@ -8,6 +8,7 @@ import OverlayDialog from "../components/OverlayDialog";
 import PromptDialog from "../components/PromptDialog";
 import api from "../services/api";
 import { printReceipt } from "../utils/receipt";
+import Pagination from "../components/Pagination";
 
 const formatClass = (c) => {
     if (c.name) return c.name;
@@ -18,6 +19,8 @@ const formatClass = (c) => {
 
 function StudentsPage() {
     const [students, setStudents] = useState([]);
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(20);
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [showForm, setShowForm] = useState(false);
     
@@ -242,6 +245,7 @@ function StudentsPage() {
         console.log("Filtered result:", result.length, "of", students.length);
         return sortStudents(result, sortBy);
     }, [students, searchKeyword, selectedClass, selectedCategory, sortBy]);
+    const pagedStudents = useMemo(() => filteredStudents.slice((page - 1) * limit, page * limit), [filteredStudents, page, limit]);
 
     // Plain setters — the actual filtering is derived above.
     const handleSearch = (value) => setSearchKeyword(value);
@@ -559,7 +563,7 @@ function StudentsPage() {
                                         </td>
                                     </tr>
                                 ) : (
-                                    filteredStudents.map((student) => (
+                                    pagedStudents.map((student) => (
                                         <tr key={student.id} style={student.status === "archived" ? { opacity: 0.65 } : {}}>
                                             <td data-label="Select">
                                                 <input type="checkbox" aria-label="Select student" checked={selectedIds.includes(student.id)} onChange={(e) => setSelectedIds((prev) => e.target.checked ? [...prev, student.id] : prev.filter((id) => id !== student.id))} />
@@ -620,6 +624,7 @@ function StudentsPage() {
                                 )}
                             </tbody>
                         </table>
+                        <Pagination page={page} pages={Math.ceil(filteredStudents.length / limit)} total={filteredStudents.length} limit={limit} onPage={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
                     </div>
                     </div>
                 </div>
