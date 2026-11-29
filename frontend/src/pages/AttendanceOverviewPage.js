@@ -140,6 +140,34 @@ function AttendanceOverviewPage() {
     }, [summary]);
 
 
+    const visibleStaff = useMemo(
+        () => staffFilter ? staffSummary.filter((s) => String(s.teacherId) === String(staffFilter)) : staffSummary,
+        [staffSummary, staffFilter]
+    );
+
+    const staffTotals = useMemo(() => {
+        const t = { present: 0, absent: 0, half_day: 0, leave: 0, holiday: 0, markedDays: 0 };
+        for (const s of visibleStaff) {
+            t.present += Number(s.present) || 0;
+            t.absent += Number(s.absent) || 0;
+            t.half_day += Number(s.half_day) || 0;
+            t.leave += Number(s.leave) || 0;
+            t.holiday += Number(s.holiday) || 0;
+            t.markedDays += Number(s.markedDays) || 0;
+        }
+        t.average = t.markedDays
+            ? `${Math.round(((t.present + t.half_day * 0.5) / t.markedDays) * 1000) / 10}%`
+            : "-";
+        return t;
+    }, [visibleStaff]);
+
+    const clearClassFilters = () => {
+        setClassName(""); setFrom(monthStart()); setTo(today()); setRecords(null);
+    };
+    const clearStaffFilters = () => {
+        setStaffFilter(""); setFrom(monthStart()); setTo(today()); setStaffSummary([]);
+    };
+
     // =====================================================
     // UI
     // =====================================================
@@ -175,6 +203,7 @@ function AttendanceOverviewPage() {
                             <button type="button" className="primary-btn" onClick={load} disabled={loading}>
                                 {loading ? "Loading..." : "Load"}
                             </button>
+                            <button type="button" className="clear-btn" onClick={clearClassFilters}>Clear</button>
                         </div>
                     </div>
 
@@ -194,6 +223,53 @@ function AttendanceOverviewPage() {
                             <button type="button" className="primary-btn" onClick={loadStaff} disabled={staffLoading}>
                                 {staffLoading ? "Loading..." : "Load"}
                             </button>
+                            <button type="button" className="clear-btn" onClick={clearStaffFilters}>Clear</button>
+                        </div>
+                    </div>
+
+                    {/* STAFF ATTENDANCE OVERVIEW */}
+                    <div className="settings-card" style={{ marginTop: 14 }}>
+                        <h3 style={{ margin: 0, fontSize: 17 }}>Staff Attendance Overview</h3>
+                        <p style={{ color: "#666", fontSize: 13, marginTop: 6 }}>
+                            {staffFilter ? staffSummary.find((s) => String(s.teacherId) === String(staffFilter))?.name : "All staff"} across {from} → {to}. Holidays excluded from the present percentage.
+                        </p>
+                        <div className="overview-stats" style={{ marginTop: 12 }}>
+                            <div className="stat-pill"><span>Staff</span><strong>{visibleStaff.length}</strong></div>
+                            <div className="stat-pill"><span>Average</span><strong>{staffTotals.average}</strong></div>
+                            <div className="stat-pill"><span>Present</span><strong>{staffTotals.present}</strong></div>
+                            <div className="stat-pill"><span>Absent</span><strong>{staffTotals.absent}</strong></div>
+                            <div className="stat-pill"><span>Half-day</span><strong>{staffTotals.half_day}</strong></div>
+                            <div className="stat-pill"><span>Holidays</span><strong>{staffTotals.holiday}</strong></div>
+                        </div>
+                        <div className="table-container" style={{ marginTop: 14 }}>
+                            <table className="attendance-summary-table stack-sm">
+                                <thead><tr><th>Staff</th><th>Email</th><th>Present</th><th>Absent</th><th>Half-day</th><th>Leave</th><th>Holidays</th><th>Days Marked</th><th>Present %</th></tr></thead>
+                                <tbody>
+                                    {staffLoading ? (
+                                        <tr><td colSpan="9" style={{ textAlign: "center" }}>Loading...</td></tr>
+                                    ) : visibleStaff.length === 0 ? (
+                                        <tr><td colSpan="9" style={{ textAlign: "center" }}>No staff records in this range.</td></tr>
+                                    ) : visibleStaff.map((s) => {
+                                        const present = Number(s.present) || 0;
+                                        const half = Number(s.half_day) || 0;
+                                        const marked = Number(s.markedDays) || 0;
+                                        const p = marked ? Math.round(((present + half * 0.5) / marked) * 1000) / 10 : null;
+                                        return (
+                                            <tr key={s.teacherId}>
+                                                <td data-label="Staff">{s.name}</td>
+                                                <td data-label="Email">{s.email}</td>
+                                                <td data-label="Present"><span className="att-badge att-present">{present}</span></td>
+                                                <td data-label="Absent"><span className="att-badge att-absent">{Number(s.absent) || 0}</span></td>
+                                                <td data-label="Half-day"><span className="att-badge att-half">{half}</span></td>
+                                                <td data-label="Leave"><span className="att-badge att-leave">{Number(s.leave) || 0}</span></td>
+                                                <td data-label="Holidays"><span className="att-badge att-holiday">{Number(s.holiday) || 0}</span></td>
+                                                <td data-label="Days Marked">{marked}</td>
+                                                <td data-label="Present %">{p === null ? <span style={{ color: "#888" }}>—</span> : `${p}%`}</td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
 
