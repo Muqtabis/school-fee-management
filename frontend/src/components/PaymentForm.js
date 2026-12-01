@@ -810,10 +810,10 @@ function PaymentForm({ onClose, editPayment, onEdit, isApprover }) {
 
                                     {/* CHECKBOXES WITH CUSTOM PARTIAL PAYMENT INPUTS */}
                                     <div style={{ marginTop: "16px", borderTop: "1px solid #e2e8f0", paddingTop: "12px" }}>
-                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                                             <span style={{ fontSize: "12px", fontWeight: "700", color: "#475569", textTransform: "uppercase" }}>{editPayment ? "Fee Components (edit amounts, dates & modes)" : "Select Fees To Collect"}</span>
                                             {!editPayment && (
-                                                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px", fontWeight: "700", color: "#475569", cursor: "pointer", whiteSpace: "nowrap" }}>
+                                                <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px", fontWeight: "700", color: "#475569", cursor: "pointer" }}>
                                                     <input type="checkbox" checked={multiMode} onChange={(e) => { setMultiMode(e.target.checked); if (!e.target.checked) setMultiEntries([]); }} />
                                                     Multiple Payments
                                                 </label>

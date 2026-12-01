@@ -257,7 +257,8 @@ export default function TimetablePage() {
     };
 
     const printStyles = `@page{size:A4 landscape;margin:12mm}
-      body{font-family:Arial,sans-serif;color:#0F172A;margin:0;padding:10px}
+      body{font-family:Arial,sans-serif;color:#0F172A;margin:0;padding:10px;overflow-x:auto}
+      table{min-width:720px}
       .head{text-align:center;border-bottom:2px solid #7A1235;padding-bottom:8px;margin-bottom:10px}
       .head img{width:52px;height:auto;display:block;margin:0 auto 4px}
       .school{font-family:Georgia,serif;font-size:20px;font-weight:700;color:#17365D;margin:0}
@@ -275,7 +276,7 @@ export default function TimetablePage() {
 
     const printTimetable = () => {
         if (!className) return;
-        const w = window.open("", "_blank", "width=1100,height=820");
+        const w = window.open("", "_blank");
         if (!w) return toast("Allow popups to print.");
         const body = rows.map((r) => `<tr>
             <td><strong>${r.periodNumber}</strong></td>
@@ -283,7 +284,7 @@ export default function TimetablePage() {
             <td class="${r.breakLabel ? "brk" : ""}">${r.breakLabel || "-"}</td>
             ${DAYS.map((d) => `<td class="${r.breakLabel ? "brk" : ""}">${r.breakLabel ? r.breakLabel : `<span class="subj">${subjectName(r.cells[d].subjectId)}</span><span class="tech">${teacherName(r.cells[d].teacherId)}</span>`}</td>`).join("")}
         </tr>`).join("");
-        w.document.write(`<!DOCTYPE html><html><head><title>Class Timetable ${className}</title><style>${printStyles}</style></head><body>
+        w.document.write(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Class Timetable ${className}</title><style>${printStyles}</style></head><body>
             <div class="head"><img src="${window.location.origin}/logo.png" alt="logo"/><p class="school">THE AGE SCHOOL</p><p class="sub">Institute of Pre, Primary and Secondary Education · BASAVAKALYAN</p>
             <p class="title">CLASS TIME TABLE ${academicYear ? `FOR THE AY ${academicYear}` : ""} — ${className}</p></div>
             <table><thead><tr><th>Period</th><th>Time</th><th>Break</th>${DAYS.map((d) => `<th>${DAY_FULL[d]}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
@@ -295,7 +296,7 @@ export default function TimetablePage() {
     };
 
     const printSchoolTimetable = () => {
-        const w = window.open("", "_blank", "width=1200,height=850");
+        const w = window.open("", "_blank");
         if (!w) return toast("Allow popups to print.");
         const GROUP_ORDER = ["LKG - UKG", "I - III STD", "IV - VI STD", "VII - X STD", "OTHER CLASSES"];
         const groupOf = (name) => {
@@ -330,7 +331,7 @@ export default function TimetablePage() {
                 <tr><th>CLASSES</th>${periods.map((p) => `<th>Period ${p}</th>`).join("")}</tr>${body}</tbody></table>`;
         }).join("");
 
-        w.document.write(`<!DOCTYPE html><html><head><title>School Timetable</title><style>${printStyles}</style></head><body>
+        w.document.write(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>School Timetable</title><style>${printStyles}</style></head><body>
             <div class="head"><img src="${window.location.origin}/logo.png" alt="logo"/><p class="school">THE AGE SCHOOL</p><p class="sub">Institute of Pre, Primary and Secondary Education · BASAVAKALYAN</p>
             <p class="title">SCHOOL TIME TABLE ${academicYear ? `FOR THE AY ${academicYear}` : ""}<br>CLASSES — ${DAY_FULL[schoolDay]} (weekly pattern)</p></div>
             ${groups.length ? groupTables : `<p style="text-align:center">No timetable slots recorded yet.</p>`}

@@ -18,7 +18,7 @@
 // =====================================================
 
 // Collapsible sidebar section order.
-export const PAGE_GROUPS = ["Student Management", "Finance Management", "Documentation", "Examination", "Attendance Management", "Staff and Administration"];
+export const PAGE_GROUPS = ["Student Management", "Finance Management", "Documentation", "Examination", "Generate Cards", "Attendance Management", "Staff and Administration"];
 
 export const APP_PAGES = [
     { key: "dashboard", label: "Dashboard", path: "/dashboard", icon: "🏠", description: "Main overview with key metrics, summaries, and quick actions.", actions: ["Recent Activity","Customize Cards"] },
@@ -50,5 +50,8 @@ export const APP_PAGES = [
     { key: "settings", label: "Settings", path: "/settings", icon: "⚙️", group: "Staff and Administration", description: "Update your profile information and change your password.", actions: ["Change Password","Edit Profile"] },
     { key: "my_profile", label: "My Profile", path: "/my-profile", icon: "👤", group: "Staff and Administration", description: "Your details, role and everything your login can access (default for every user)." },
     { key: "audit_logs", label: "Audit Logs", path: "/audit-logs", icon: "📜", group: "Staff and Administration", description: "Recent activity across the ERP — mirrors the dashboard's recent activity feed." },
-    { key: "attendance_register", label: "Attendance Register", path: "/attendance-register", icon: "📋", group: "Reports", description: "Printable monthly class attendance sheet with counts and percentages." }
+    { key: "attendance_register", label: "Attendance Register", path: "/attendance-register", icon: "📋", group: "Reports", description: "Printable monthly class attendance sheet with counts and percentages." },
+    { key: "report_cards", label: "Report Cards", path: "/report-cards", icon: "📄", group: "Generate Cards", description: "Generate and download student report cards for published exams." },
+    { key: "fee_statements", label: "Fee Statements", path: "/fee-statements", icon: "🧾", group: "Generate Cards", description: "View and download a student's fee statement." },
+    { key: "hall_tickets", label: "Hall Tickets", path: "/hall-tickets", icon: "🎫", group: "Generate Cards", description: "Generate exam hall tickets (coming soon)." }
 ];

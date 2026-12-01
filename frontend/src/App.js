@@ -23,6 +23,9 @@ import TestsPage from "./pages/TestsPage";
 import MyProfilePage from "./pages/MyProfilePage";
 import AuditLogsPage from "./pages/AuditLogsPage";
 import AttendanceRegisterPage from "./pages/AttendanceRegisterPage";
+import ReportCardsPage from "./pages/ReportCardsPage";
+import FeeStatementsPage from "./pages/FeeStatementsPage";
+import HallTicketsPage from "./pages/HallTicketsPage";
 import ResultsOverviewPage from "./pages/ResultsOverviewPage";
 import AttendanceOverviewPage from "./pages/AttendanceOverviewPage";
 import MarksEntryPage from "./pages/MarksEntryPage";
@@ -81,6 +84,10 @@ function App() {
                     <Route path="/audit-logs" element={<ProtectedRoute pageKey="audit_logs"><AuditLogsPage /></ProtectedRoute>} />
 
                     <Route path="/attendance-register" element={<ProtectedRoute pageKey="attendance_overview"><AttendanceRegisterPage /></ProtectedRoute>} />
+
+                    <Route path="/report-cards" element={<ProtectedRoute pageKey="report_cards"><ReportCardsPage /></ProtectedRoute>} />
+                    <Route path="/fee-statements" element={<ProtectedRoute pageKey="fee_statements"><FeeStatementsPage /></ProtectedRoute>} />
+                    <Route path="/hall-tickets" element={<ProtectedRoute pageKey="hall_tickets"><HallTicketsPage /></ProtectedRoute>} />
                     <Route path="/results-overview" element={<ProtectedRoute pageKey="results_overview"><ResultsOverviewPage /></ProtectedRoute>} />
                     <Route path="/attendance-overview" element={<ProtectedRoute pageKey="attendance_overview"><AttendanceOverviewPage /></ProtectedRoute>} />
                     <Route path="/marks-entry" element={<ProtectedRoute pageKey="marks_entry"><MarksEntryPage /></ProtectedRoute>} />

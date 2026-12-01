@@ -783,7 +783,7 @@ export function StudentDetailModal({ student, initialTab = "overview", onClose, 
                 <td>${esc(p.paymentMode || "Cash")}</td>
                 <td>${p.status === "reversed" ? "Reversed" : "Completed"}</td>
                 <td style="text-align:right">${money(p.amount)}</td></tr>`).join("");
-        return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+        return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fee Statement — ${esc(student.studentName)}</title>
 <style>
  @page { size: A4; margin: 16mm; }
@@ -839,7 +839,7 @@ export function StudentDetailModal({ student, initialTab = "overview", onClose, 
     };
 
     const viewStatement = () => {
-        const w = window.open("", "_blank", "width=900,height=900");
+        const w = window.open("", "_blank");
         if (!w) return toast("Allow popups to view the fee statement.");
         w.document.open(); w.document.write(buildStatementHtml()); w.document.close();
         w.focus();

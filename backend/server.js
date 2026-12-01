@@ -110,6 +110,11 @@ app.use(
 );
 
 app.use(
+    "/cards",
+    require("./routes/cards")
+);
+
+app.use(
     "/documents",
     require("./routes/documents")
 );

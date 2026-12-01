@@ -31,6 +31,9 @@ const PAGE_TITLES = {
   "/my-profile": "My Profile",
   "/audit-logs": "Audit Logs",
   "/attendance-register": "Attendance Register",
+  "/report-cards": "Report Cards",
+  "/fee-statements": "Fee Statements",
+  "/hall-tickets": "Hall Tickets",
   "/users": "User Management",
 };
 

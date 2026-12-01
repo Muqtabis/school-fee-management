@@ -325,9 +325,14 @@ tr.tc-selected td { font-weight: 700; }
    Scoped under .m-app so desktop/tablet is completely unaffected.
    ============================================================ */
 @media (max-width: 640px) {
-    .m-app [style*="grid-template-columns"] {
+    .m-app [style*="grid-template-columns"]:not(.calendar-grid):not(.holiday-calendar-columns) {
         grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
     }
+    /* A 7-day calendar must keep all seven columns on a phone. */
+    .m-app .calendar-grid { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
+    /* Stack the holiday picker panes so the calendar gets the full width. */
+    .m-app .holiday-calendar-columns { grid-template-columns: 1fr !important; }
+    .m-app .holiday-calendar-columns form { border-right: 0 !important; padding-right: 0 !important; }
     /* "span 3" address/remark cells assume a 3-col grid â€” reset on phones */
     .m-app .overlay-dialog-content [style*="grid-column"] {
         grid-column: auto !important;
@@ -767,6 +772,25 @@ tr.tc-selected td { font-weight: 700; }
         box-shadow: 0 0 0 3px rgba(169,130,75,.12) !important;
     }
 }
+/* Card generators: student picker beside the selected student's detail. */
+.card-workspace {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+.card-workspace-single { grid-template-columns: minmax(0, 1fr); }
+.card-workspace-picker { max-height: 84vh; overflow-y: auto; }
+/* The picker is a narrow column: one compact student per row. */
+.card-workspace-picker .cards { grid-template-columns: 1fr !important; gap: 8px; }
+.card-workspace-picker .dashboard-card { display: block; padding: 12px 14px; }
+.card-workspace-detail { min-width: 0; }
+@media (max-width: 900px) {
+    .card-workspace, .card-workspace-single { grid-template-columns: 1fr; }
+    .card-workspace-picker { max-height: none; }
+    .card-workspace-picker .cards { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important; }
+}
+
 @media (max-width: 899px) {
     .login-brand { display: none !important; }
 }
@@ -827,7 +851,7 @@ tr.tc-selected td { font-weight: 700; }
 .m-menu-link.active::before { opacity: 1; }
 
 /* ============================================================
-   DASHBOARD CARDS — no emoji icons; bold, larger titles.
+   DASHBOARD CARDS ï¿½ no emoji icons; bold, larger titles.
    ============================================================ */
 .dashboard-card h3 {
     font-size: 15px !important;
@@ -841,7 +865,7 @@ tr.tc-selected td { font-weight: 700; }
 }
 
 /* ============================================================
-   REPORTS — three big component-detail cards
+   REPORTS ï¿½ three big component-detail cards
    ============================================================ */
 .report-big-cards {
     display: grid;

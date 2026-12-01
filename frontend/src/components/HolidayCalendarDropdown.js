@@ -34,7 +34,7 @@ function CalendarGrid({ value, marked = [], selected = [], onPick }) {
                 <strong style={{ fontSize: 13 }}>{cursor.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</strong>
                 <button type="button" className="clear-btn" style={{ padding: "2px 8px" }} onClick={() => setCursor(new Date(y, m + 1, 1))}>›</button>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2, textAlign: "center" }}>
+            <div className="calendar-grid" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 2, textAlign: "center" }}>
                 {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
                     <span key={i} style={{ fontSize: 10, fontWeight: 700, color: i === 0 ? "#b91c1c" : "#94A3B8" }}>{d}</span>
                 ))}
@@ -149,7 +149,7 @@ export default function HolidayCalendarDropdown({ isAdmin, onChanged }) {
                 <span style={{ color: "#64748B" }}>{calendarOpen ? "▴" : "▾"}</span>
             </button>
             {calendarOpen && (
-                <div style={{ position: "absolute", right: 0, top: "100%", zIndex: 30, marginTop: 8, width: "min(92vw, 960px)", maxHeight: "82vh", overflowY: "auto", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, boxShadow: "0 16px 40px rgba(15,23,42,0.18)", padding: 8 }}>
+                <div style={{ position: "absolute", right: 0, top: "100%", zIndex: 30, marginTop: 8, width: "min(92vw, 960px)", maxHeight: "82vh", overflowX: "auto", overflowY: "auto", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, boxShadow: "0 16px 40px rgba(15,23,42,0.18)", padding: 8 }}>
                     <div className="settings-card" style={{ margin: 0 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
                             <div>
@@ -161,7 +161,7 @@ export default function HolidayCalendarDropdown({ isAdmin, onChanged }) {
                             <span className="att-badge att-holiday">{holidays.length} declared</span>
                         </div>
 
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(330px, 1fr))", gap: 20, marginTop: 18 }}>
+                        <div className="holiday-calendar-columns" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20, marginTop: 18 }}>
                             <form onSubmit={addHolidays} style={{ borderRight: "1px solid #e2e8f0", paddingRight: 20 }}>
                                 <div style={{ fontSize: 11, fontWeight: 700, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 8 }}>Click dates to select</div>
                                 <div style={{ display: "flex", justifyContent: "center" }}>

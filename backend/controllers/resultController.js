@@ -5,6 +5,7 @@ const { sendMarksheet } = require("../utils/messagingService");
 const { loadBands, computeStudentResult, MARK_STATUSES } = require("../utils/grading");
 const { buildProgressCardModel } = require("../utils/progressCard");
 const { _helpers } = require("./examController");
+const { logGeneratedCard } = require("./cardController");
 
 const { getExam, getEffectiveSubjects, seedExamSubjects } = _helpers;
 
@@ -791,6 +792,9 @@ exports.getReportCard = async (req, res) => {
             });
         }
 
+        logGeneratedCard({ cardType: "report_card", studentId, examId, className: exam.className, user: req.user, fileName });
+        logAudit({ userId: req.user.id, action: "REPORT_CARD_GENERATED", entityType: "student", entityId: studentId,
+            details: { examId, examName: exam.examName } }).catch(() => {});
         res.setHeader("Content-Type", "application/pdf");
         res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
         res.setHeader("Content-Length", buffer.length);
@@ -840,6 +844,9 @@ exports.getClassReportCards = async (req, res) => {
         });
         const safe = (v) => String(v || "").replace(/[^a-z0-9._-]+/gi, "_").replace(/^_+|_+$/g, "").slice(0, 60);
         const fileName = `ReportCards_${safe(exam.className)}_${safe(exam.examName)}.pdf`;
+        logGeneratedCard({ cardType: "class_report_cards", examId, className: exam.className, user: req.user, fileName });
+        logAudit({ userId: req.user.id, action: "CLASS_REPORT_CARDS_GENERATED", entityType: "exam", entityId: examId,
+            details: { students: students.length } }).catch(() => {});
         res.setHeader("Content-Type", "application/pdf");
         res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
         res.setHeader("Content-Length", buffer.length);

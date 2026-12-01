@@ -119,7 +119,7 @@ export default function DefaultersPage() {
     };
 
     const printReminder = async (d) => {
-        const w = window.open("", "_blank", "width=600,height=760");
+        const w = window.open("", "_blank");
         if (!w) { toast("Allow popups to print the reminder."); return; }
 
         // Fetch the student's fee history so we can show each component and
@@ -170,7 +170,7 @@ export default function DefaultersPage() {
                     <td class="num paid">${money(r.paid)}</td>
                     <td class="num bal">${money(r.balance)}</td>
                 </tr>`).join("") : `<tr><td colspan="4" class="empty">No fee components recorded</td></tr>`;
-            w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Fee Reminder - ${d.studentName}</title>
+            w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fee Reminder - ${d.studentName}</title>
             <style>
                 @page { size: A5 portrait; margin: 8mm; }
                 * { box-sizing: border-box; }

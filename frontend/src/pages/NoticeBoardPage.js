@@ -179,7 +179,7 @@ export default function NoticeBoardPage() {
                             ) : (
                                 <div className="cards" style={{ marginTop: 16 }}>
                                     {shown.map((n) => (
-                                        <div key={n.id} className="settings-card" style={{ flex: "1 1 340px", minWidth: 240, display: "flex", flexDirection: "column", alignItems: "stretch" }}>
+                                        <div key={n.id} className="settings-card" style={{ flex: "1 1 260px", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "stretch" }}>
                                             <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
                                                 <strong style={{ flex: 1, fontSize: 15 }}>{n.pinned ? "Pinned: " : ""}{n.title}</strong>
                                                 <span className="payment-badge mode-default">{labelFor(CATEGORIES, n.category || "general")}</span>

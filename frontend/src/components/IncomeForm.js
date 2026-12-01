@@ -379,8 +379,7 @@ function IncomeForm({
                                         color: "#fff",
                                         fontSize: "13px",
                                         fontWeight: "600",
-                                        cursor: newCategory.trim() ? "pointer" : "not-allowed",
-                                        whiteSpace: "nowrap"
+                                        cursor: newCategory.trim() ? "pointer" : "not-allowed"
                                     }}
                                 >
                                     {addingCategory ? "Adding…" : "＋ Create"}

@@ -68,11 +68,11 @@ export default function AttendanceRegisterPage() {
     }, [summary]);
 
     const print = () => {
-        const w = window.open("", "_blank", "width=1100,height=820");
+        const w = window.open("", "_blank");
         if (!w) return toast("Allow popups to print.");
         const rows = summary.map((r) => `<tr><td>${r.rollNumber || "-"}</td><td>${r.studentName || "-"}</td><td>${r.present}</td><td>${r.absent}</td><td>${r.half_day}</td><td>${r.leave}</td><td>${r.holiday}</td><td>${r.total}</td><td>${moneyPct(r.pct)}</td></tr>`).join("");
-        w.document.write(`<!DOCTYPE html><html><head><title>Attendance Register ${className}</title><style>
-          @page{size:A4 landscape;margin:12mm}body{font-family:Arial;margin:0;padding:10px;color:#0F172A}
+        w.document.write(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Attendance Register ${className}</title><style>
+          @page{size:A4 landscape;margin:12mm}body{font-family:Arial;margin:0;padding:10px;color:#0F172A;overflow-x:auto}
           .head{text-align:center;border-bottom:2px solid #7A1235;padding-bottom:8px;margin-bottom:10px}
           .head img{width:44px;display:block;margin:0 auto 4px}.school{font-family:Georgia;font-size:19px;color:#17365D;margin:0}
           .sub{font-size:10px;color:#64748B;margin:2px}.title{font-size:13px;font-weight:700;margin-top:6px}

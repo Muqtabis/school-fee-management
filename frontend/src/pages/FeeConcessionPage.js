@@ -496,7 +496,7 @@ function FeeConcessionPage() {
                             <option value="name">Sort: Name (A–Z)</option>
                         </select>
 
-                        <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer", whiteSpace: "nowrap" }}>
+                        <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer" }}>
                             <input
                                 type="checkbox"
                                 checked={concessionsOnly}

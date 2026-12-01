@@ -326,8 +326,14 @@ function ReportsPage() {
     const modeSummary = useMemo(() => {
         const map = {};
         filteredPayments.forEach((p) => {
-            const mode = p.paymentMode || "Cash";
-            map[mode] = (map[mode] || 0) + Number(p.amount || 0);
+            // A single payment can carry several modes ("Cash, Bank Transfer").
+            // Split its amount across those modes so each mode appears only
+            // once in the breakdown and the total stays unchanged.
+            const modes = String(p.paymentMode || "Cash")
+                .split(",").map((s) => s.trim()).filter(Boolean);
+            const list = modes.length ? modes : ["Cash"];
+            const share = Number(p.amount || 0) / list.length;
+            list.forEach((mode) => { map[mode] = (map[mode] || 0) + share; });
         });
         return Object.entries(map).map(([mode, amount]) => ({
             mode,

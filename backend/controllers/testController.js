@@ -100,10 +100,42 @@ const findTest = async (id) => {
     return rows[0] || null;
 };
 
-const subjectsFor = async (test) => allQuery(
-    `SELECT id, subjectName, ? AS maxMarks FROM subjects WHERE className = ? ORDER BY subjectName`,
-    [test.maxMarks, test.className]
-);
+const allSubjectsFor = async (test) => {
+    const selected = await allQuery(`SELECT subjectId FROM test_subjects WHERE testId = ?`, [test.id]);
+    const chosen = selected.map((s) => Number(s.subjectId));
+    const rows = await allQuery(
+        `SELECT id, subjectName, ? AS maxMarks FROM subjects WHERE className = ? ORDER BY subjectName`,
+        [test.maxMarks, test.className]
+    );
+    return rows.map((r) => ({ ...r, selected: chosen.length === 0 || chosen.includes(Number(r.id)) }));
+};
+
+const subjectsFor = async (test) => (await allSubjectsFor(test)).filter((r) => r.selected);
+
+exports.saveTestSubjects = async (req, res) => {
+    const id = Number(req.params.id);
+    const ids = Array.isArray(req.body?.subjectIds) ? req.body.subjectIds.map(Number).filter(Number.isInteger) : null;
+    if (!id) return res.status(400).json({ success: false, message: "Invalid test ID." });
+    if (!ids) return res.status(400).json({ success: false, message: "subjectIds array is required." });
+    try {
+        const test = await findTest(id);
+        if (!test) return res.status(404).json({ success: false, message: "Test not found." });
+        const valid = await allQuery(`SELECT id FROM subjects WHERE className = ?`, [test.className]);
+        const validIds = new Set(valid.map((s) => Number(s.id)));
+        const clean = [...new Set(ids)].filter((sid) => validIds.has(sid));
+        if (clean.length === 0) return res.status(400).json({ success: false, message: "Select at least one subject." });
+        await runQuery(`DELETE FROM test_subjects WHERE testId = ?`, [id]);
+        for (const sid of clean) {
+            await runQuery(`INSERT INTO test_subjects (testId, subjectId) VALUES (?, ?)`, [id, sid]);
+        }
+        logAudit({ userId: req.user.id, action: "TEST_SUBJECTS_SAVED", entityType: "test", entityId: id,
+            details: { subjects: clean } }).catch(() => {});
+        res.json({ success: true, message: "Subjects saved." });
+    } catch (e) {
+        console.error("Save test subjects error:", e);
+        res.status(500).json({ success: false, message: "Unable to save subjects." });
+    }
+};
 
 exports.getTestDetail = async (req, res) => {
     const id = Number(req.params.id);
@@ -111,7 +143,7 @@ exports.getTestDetail = async (req, res) => {
     try {
         const test = await findTest(id);
         if (!test) return res.status(404).json({ success: false, message: "Test not found." });
-        res.json({ ...test, subjects: await subjectsFor(test) });
+        res.json({ ...test, subjects: await allSubjectsFor(test) });
     } catch (e) {
         console.error("Test detail error:", e);
         res.status(500).json({ success: false, message: "Unable to load test." });

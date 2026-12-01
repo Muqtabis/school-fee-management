@@ -207,6 +207,58 @@ function AttendanceOverviewPage() {
                         </div>
                     </div>
 
+                    {/* CLASS SUMMARY */}
+                    {records === null ? (
+                        <p style={{ marginTop: "20px", color: "#666" }}>
+                            Choose a class and date range, then press Load.
+                        </p>
+                    ) : summary.length === 0 ? (
+                        <p style={{ marginTop: "20px", color: "#666" }}>
+                            No attendance records in this range.
+                        </p>
+                    ) : (
+                        <>
+                            <div className="overview-stats">
+                                <div className="stat-pill"><span>Students</span><strong>{summary.length}</strong></div>
+                                <div className="stat-pill"><span>Class Average</span><strong>{classAverage}</strong></div>
+                                <div className="stat-pill"><span>From</span><strong>{from}</strong></div>
+                                <div className="stat-pill"><span>To</span><strong>{to}</strong></div>
+                            </div>
+
+                            <div className="table-container" style={{ marginTop: "16px" }}>
+                                <table className="stack-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Roll</th>
+                                            <th>Student</th>
+                                            <th>Present</th>
+                                            <th>Absent</th>
+                                            <th>Half-day</th>
+                                            <th>Leave</th>
+                                            <th>Days</th>
+                                            <th>%</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {summary.map((s) => (
+                                            <tr key={s.studentId}>
+                                                <td data-label="Roll">{s.rollNumber || "-"}</td>
+                                                <td data-label="Student">{s.studentName}</td>
+                                                <td data-label="Present">{s.present}</td>
+                                                <td data-label="Absent">{s.absent}</td>
+                                                <td data-label="Half-day">{s.half_day}</td>
+                                                <td data-label="Leave">{s.leave}</td>
+                                                <td data-label="Days">{s.total}</td>
+                                                <td data-label="%">{pct(s)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </>
+                    )}
+
+
                     {/* STAFF FILTERS — same card style as the class filter */}
                     <div className="settings-card" style={{ marginTop: 18 }}>
                         <div className="overview-filters">
@@ -273,56 +325,6 @@ function AttendanceOverviewPage() {
                         </div>
                     </div>
 
-                    {/* CLASS SUMMARY */}
-                    {records === null ? (
-                        <p style={{ marginTop: "20px", color: "#666" }}>
-                            Choose a class and date range, then press Load.
-                        </p>
-                    ) : summary.length === 0 ? (
-                        <p style={{ marginTop: "20px", color: "#666" }}>
-                            No attendance records in this range.
-                        </p>
-                    ) : (
-                        <>
-                            <div className="overview-stats">
-                                <div className="stat-pill"><span>Students</span><strong>{summary.length}</strong></div>
-                                <div className="stat-pill"><span>Class Average</span><strong>{classAverage}</strong></div>
-                                <div className="stat-pill"><span>From</span><strong>{from}</strong></div>
-                                <div className="stat-pill"><span>To</span><strong>{to}</strong></div>
-                            </div>
-
-                            <div className="table-container" style={{ marginTop: "16px" }}>
-                                <table className="stack-sm">
-                                    <thead>
-                                        <tr>
-                                            <th>Roll</th>
-                                            <th>Student</th>
-                                            <th>Present</th>
-                                            <th>Absent</th>
-                                            <th>Half-day</th>
-                                            <th>Leave</th>
-                                            <th>Days</th>
-                                            <th>%</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {summary.map((s) => (
-                                            <tr key={s.studentId}>
-                                                <td data-label="Roll">{s.rollNumber || "-"}</td>
-                                                <td data-label="Student">{s.studentName}</td>
-                                                <td data-label="Present">{s.present}</td>
-                                                <td data-label="Absent">{s.absent}</td>
-                                                <td data-label="Half-day">{s.half_day}</td>
-                                                <td data-label="Leave">{s.leave}</td>
-                                                <td data-label="Days">{s.total}</td>
-                                                <td data-label="%">{pct(s)}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </>
-                    )}
 
                 </div>
             </div>

@@ -144,7 +144,7 @@ function GradingScalesManager() {
                     />
 
                     <div className="table-container" style={{ marginTop: "14px" }}>
-                        <table>
+                        <table className="stack-sm">
                             <thead>
                                 <tr>
                                     <th>Grade</th>
@@ -156,30 +156,30 @@ function GradingScalesManager() {
                             <tbody>
                                 {editing.bands.map((b, idx) => (
                                     <tr key={idx}>
-                                        <td>
+                                        <td data-label="Grade">
                                             <input
                                                 value={b.grade}
                                                 onChange={(e) => setBand(idx, { grade: e.target.value })}
-                                                style={{ width: "70px" }}
+                                                style={{ width: "100%", maxWidth: "90px" }}
                                             />
                                         </td>
-                                        <td>
+                                        <td data-label="Min %">
                                             <input
                                                 type="number" min="0" max="100" step="0.01"
                                                 value={b.minPercent}
                                                 onChange={(e) => setBand(idx, { minPercent: e.target.value })}
-                                                style={{ width: "90px" }}
+                                                style={{ width: "100%", maxWidth: "110px" }}
                                             />
                                         </td>
-                                        <td>
+                                        <td data-label="Max %">
                                             <input
                                                 type="number" min="0" max="100" step="0.01"
                                                 value={b.maxPercent}
                                                 onChange={(e) => setBand(idx, { maxPercent: e.target.value })}
-                                                style={{ width: "90px" }}
+                                                style={{ width: "100%", maxWidth: "110px" }}
                                             />
                                         </td>
-                                        <td>
+                                        <td data-label="Action">
                                             <button type="button" onClick={() => removeBand(idx)}>Remove</button>
                                         </td>
                                     </tr>
@@ -200,7 +200,7 @@ function GradingScalesManager() {
 
             {!editing && (
                 <div className="table-container" style={{ marginTop: "16px" }}>
-                    <table>
+                    <table className="stack-sm">
                         <thead>
                             <tr>
                                 <th>Scale</th>
@@ -216,7 +216,7 @@ function GradingScalesManager() {
                             ) : (
                                 scales.map((s) => (
                                     <tr key={s.id}>
-                                        <td>
+                                        <td data-label="Scale">
                                             {s.name}
                                             {s.isDefault ? (
                                                 <span className="exam-badge exam-badge-default" style={{ marginLeft: "8px" }}>
@@ -224,10 +224,10 @@ function GradingScalesManager() {
                                                 </span>
                                             ) : null}
                                         </td>
-                                        <td>
+                                        <td data-label="Bands">
                                             {(s.bands || []).map((b) => `${b.grade} (${b.minPercent}–${b.maxPercent})`).join(", ")}
                                         </td>
-                                        <td>
+                                        <td data-label="Actions">
                                             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                                                 <button type="button" onClick={() => startEdit(s)}>Edit</button>
                                                 {!s.isDefault && (

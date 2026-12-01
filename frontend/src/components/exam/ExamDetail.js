@@ -560,7 +560,7 @@ function ExamDetail({ definition, onBack, onChanged }) {
                                 <p>No data.</p>
                             ) : (
                                 <div className="table-container">
-                                    <table>
+                                    <table className="stack-sm">
                                         <thead>
                                             <tr>
                                                 <th>Roll</th>
@@ -581,8 +581,8 @@ function ExamDetail({ definition, onBack, onChanged }) {
                                                 const bySub = new Map(r.subjectResults.map((x) => [x.subjectId, x]));
                                                 return (
                                                     <tr key={r.studentId}>
-                                                        <td>{r.rollNumber || "-"}</td>
-                                                        <td>{r.studentName}</td>
+                                                        <td data-label="Roll">{r.rollNumber || "-"}</td>
+                                                        <td data-label="Student">{r.studentName}</td>
                                                         {results.subjects.map((s) => {
                                                             const cell = bySub.get(s.subjectId);
                                                             let text = "—";
@@ -591,9 +591,9 @@ function ExamDetail({ definition, onBack, onChanged }) {
                                                                 else if (cell.markStatus === "absent") text = "AB";
                                                                 else text = cell.markStatus.replace("_", " ");
                                                             }
-                                                            return <td key={s.subjectId}>{text}</td>;
+                                                            return <td key={s.subjectId} data-label={s.subjectName}>{text}</td>;
                                                         })}
-                                                        <td>{r.missing > 0 ? <span style={{ color: "#b45309" }}>{r.missing}</span> : "0"}</td>
+                                                        <td data-label="Missing">{r.missing > 0 ? <span style={{ color: "#b45309" }}>{r.missing}</span> : "0"}</td>
                                                     </tr>
                                                 );
                                             })}

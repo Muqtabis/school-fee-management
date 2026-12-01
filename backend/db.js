@@ -427,6 +427,21 @@ async function runInitializeDatabase() {
             )
         `);
 
+        // GENERATED CARDS — record of every card/PDF produced by the ERP.
+        await run(`
+            CREATE TABLE IF NOT EXISTS generated_cards (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cardType TEXT NOT NULL,
+                studentId INTEGER,
+                examId INTEGER,
+                className TEXT,
+                generatedBy INTEGER,
+                generatedByName TEXT,
+                fileName TEXT,
+                createdAt TEXT
+            )
+        `);
+
         // AUDIT LOGS
         await run(`
             CREATE TABLE IF NOT EXISTS audit_logs (
@@ -719,6 +734,17 @@ async function runInitializeDatabase() {
                 minMarks REAL NOT NULL DEFAULT 0,
                 createdBy INTEGER,
                 createdAt TEXT
+            )
+        `);
+
+        // TEST SUBJECTS — optional per-test selection of subjects.
+        await run(`
+            CREATE TABLE IF NOT EXISTS test_subjects (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                testId INTEGER NOT NULL,
+                subjectId INTEGER NOT NULL,
+                UNIQUE(testId, subjectId),
+                FOREIGN KEY(testId) REFERENCES tests(id) ON DELETE CASCADE
             )
         `);
 

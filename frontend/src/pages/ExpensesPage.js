@@ -618,8 +618,7 @@ function ExpensesPage() {
                                         borderRadius: "8px",
                                         color: "#334155",
                                         fontWeight: "600",
-                                        cursor: "pointer",
-                                        whiteSpace: "nowrap"
+                                        cursor: "pointer"
                                     }}
                                 >
                                     Manage Categories

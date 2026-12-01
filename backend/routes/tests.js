@@ -19,6 +19,7 @@ router.get("/", readers, c.listTests);
 router.post("/", writers, c.createTest);
 
 // Per-test detail tabs (mirror the exam detail view).
+router.put("/:id/subjects", writers, c.saveTestSubjects);
 router.get("/:id", readers, c.getTestDetail);
 router.get("/:id/marks", readers, c.getTestMarks);
 router.put("/:id/marks", writers, c.saveTestMarks);

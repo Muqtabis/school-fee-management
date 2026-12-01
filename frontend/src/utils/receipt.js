@@ -209,7 +209,7 @@ export const printReceipt = async (paymentId) => {
             academicYear, paymentDate, paymentMode, remarks, componentLedger, concession
         } = model;
 
-        const receiptWindow = window.open("", "_blank", "width=900,height=1100");
+        const receiptWindow = window.open("", "_blank");
         if (!receiptWindow) {
             toast("Please allow popups to print the receipt.");
             return;
@@ -327,6 +327,7 @@ export const printReceipt = async (paymentId) => {
             <html>
             <head>
                 <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
                 <title>Fee Receipt - ${receiptNumber}</title>
                 <style>
                     * { box-sizing: border-box; }
@@ -446,9 +447,9 @@ export const printTcReceipt = async (tc) => {
                 <div class="sign"><span>Received by</span><span>Authorised Signatory</span></div>
             </div>`;
 
-        const w = window.open("", "_blank", "width=760,height=900");
+        const w = window.open("", "_blank");
         if (!w) { toast("Please allow popups to print the receipt."); return; }
-        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>TC Fee Receipt - REC-${tc.paymentId || ""}</title>
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TC Fee Receipt - REC-${tc.paymentId || ""}</title>
             <style>
                 * { box-sizing: border-box; }
                 @page { size: A4 portrait; margin: 6mm; }

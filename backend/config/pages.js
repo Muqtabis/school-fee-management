@@ -108,6 +108,24 @@ const PAGES = [
         description: "Recent activity across the ERP — mirrors the dashboard's recent activity feed."
     },
     {
+        key: "report_cards",
+        label: "Report Cards",
+        path: "/report-cards",
+        description: "Generate and download student report cards."
+    },
+    {
+        key: "fee_statements",
+        label: "Fee Statements",
+        path: "/fee-statements",
+        description: "View and download student fee statements."
+    },
+    {
+        key: "hall_tickets",
+        label: "Hall Tickets",
+        path: "/hall-tickets",
+        description: "Generate exam hall tickets."
+    },
+    {
         key: "class_management",
         label: "Class Management",
         path: "/class-management",
@@ -214,7 +232,10 @@ const STAFF_ROLE_PAGES = [
     "incomes",
     "teacher_attendance",
     "tests",
-    "audit_logs"
+    "audit_logs",
+    "report_cards",
+    "fee_statements",
+    "hall_tickets"
 ];
 
 const TEACHER_ROLE_PAGES = [
