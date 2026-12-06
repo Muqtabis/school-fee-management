@@ -106,7 +106,7 @@
     text-decoration: none;
     color: var(--text-secondary, #607080);
 }
-.m-tab-icon { font-size: 20px; line-height: 1; }
+.m-tab-icon { position: relative; font-size: 20px; line-height: 1; }
 .m-tab-label { font-size: 10px; font-weight: 600; white-space: nowrap; }
 .m-tab-active { color: var(--gold, #a9824b); }
 .m-tab-active .m-tab-label { font-weight: 800; }
@@ -418,11 +418,105 @@
         padding-top: 6px;
         padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     }
+    /* Fix for dashboard and students page layout issues */
+    .m-app .students-top-row { display: flex; flex-direction: column; }
+    .m-app .students-side-col { width: 100%; }
+    .m-app .settings-card { width: 100%; box-sizing: border-box; }
+    .m-app .gender-chart-v { display: none; }
 }
 
 
-/* Pending-approval dot on the mobile tab bar */
-.m-tab-icon { position: relative; display: inline-block; }
+/* ============================================================
+   DESKTOP PAGES INSIDE MOBILE SHELL — responsive adjustments.
+   Scoped to .m-app so these only activate on phone view;
+   desktop (>768px) remains completely untouched.
+   ============================================================ */
+@media (max-width: 768px) {
+    /* Tables: .stack-sm reflows into cards at <=640px (index.css) — never
+       fight it with nowrap/min-width. Plain ledger tables keep horizontal
+       scroll inside .table-container with a slightly tighter min-width. */
+    .m-app table { width: 100%; border-collapse: collapse; }
+    .m-app table:not(.stack-sm) { min-width: 620px; }
+    .m-app th, .m-app td {
+        border: 1px solid var(--border, #d9e0e6);
+        padding: 8px;
+        font-size: 13px;
+    }
+    .m-app th { background: #f8f9fa; color: var(--text, #263238); font-weight: 600; }
+    .m-app table:not(.stack-sm) th,
+    .m-app table:not(.stack-sm) td { min-width: 88px; white-space: nowrap; }
+    .m-app table.stack-sm th,
+    .m-app table.stack-sm td { min-width: 0; white-space: normal; }
+    .m-app .table-container, .m-app .table-responsive {
+        overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%;
+    }
+
+    /* Cards: full-width, stacked vertically */
+    .m-app .card { width: 100%; min-width: 0; flex-direction: column; }
+    .m-app .card-title { font-size: 11px; }
+    .m-app .card-value { font-size: 17px; }
+
+    /* Forms: full-width block controls, but flex-row controls must be able
+       to SHRINK (min-width:0) instead of overflowing/squeezing siblings.
+       platform.css sets input/select{width:100%} at <=640px and pages add
+       inline min-widths (150-200px); !important beats those inline styles
+       within the phone shell only. 16px text prevents iOS focus zoom. */
+    .m-app .form-group { width: 100%; display: block; }
+    .m-app .m-main input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]):not([type="hidden"]),
+    .m-app .m-main select, .m-app .m-main textarea {
+        width: 100%; min-width: 0 !important; min-height: 44px; padding: 8px 10px;
+        box-sizing: border-box; font-size: 16px;
+    }
+    .m-app .m-main [style*="min-width"] { min-width: 0 !important; }
+    .m-app .m-main input[type="checkbox"], .m-app .m-main input[type="radio"] {
+        width: 20px !important; height: 20px !important;
+        min-width: 20px !important; min-height: 20px !important;
+        flex: 0 0 auto; margin: 0; cursor: pointer;
+    }
+    .m-app .m-main select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M2 2l6 6l6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; padding-right: 28px !important; }
+
+    /* Buttons: size to CONTENT, never width:100%. The width:100% rules in
+       index.css (.clear-btn/.primary-btn at <=768px) crush any text/input
+       sibling in a flex row — the dashboard/reports card-customizer rows
+       (checkbox + label + up/down) rendered the label one letter per line,
+       and the same squeeze hits filter bars, pagination and modal action
+       rows. 44px touch height comes from platform.css; full width is kept
+       only where a button is a flex item with flex:1 (sticky bars, sheets). */
+    .m-app .m-main button { width: auto; }
+    .m-app .m-main .primary-btn, .m-app .m-main .secondary-btn, .m-app .m-main .save-btn,
+    .m-app .m-main .delete-btn, .m-app .m-main .cancel-btn, .m-app .m-main .clear-btn,
+    .m-app .m-main .edit-btn, .m-app .m-main .receipt-btn, .m-app .m-main .action-btn,
+    .m-app .m-main .btn, .m-app .m-main .button, .m-app .m-main button[type="submit"] {
+        width: auto; min-height: 44px; font-size: 14px;
+    }
+    .m-app .m-main .action-buttons button { width: auto; }
+    .m-app .m-main .sticky-actions { flex-wrap: wrap; }
+    .m-app .m-main .sticky-actions > div { flex-wrap: wrap; }
+    /* MobileUI primitives that must keep their sized/full-width look */
+    .m-app .m-main .m-card { width: 100%; }
+    .m-app .m-main .m-fab { width: 56px; height: 56px; }
+    .m-app .m-main .clear-search-btn { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+    .m-app .btn-primary, .m-app .button-primary { background: var(--navy, #243447); color: #fff; }
+    .m-app .btn-secondary, .m-app .button-secondary {
+        background: var(--surface, #fff); color: var(--text, #263238);
+        border: 1px solid var(--border, #d9e0e6);
+    }
+
+    /* Headings: scale down for mobile readability */
+    .m-app h1 { font-size: 22px; }
+    .m-app h2 { font-size: 18px; }
+    .m-app h3 { font-size: 15px; }
+    .m-app h4 { font-size: 13px; }
+
+    /* Alerts/toasts: full width */
+    .m-app .alert { width: 100%; margin: 8px 0; padding: 10px 12px; border-radius: 10px; }
+    .m-app .alert-error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c1e; }
+    .m-app .alert-success { background: #d1e7dd; border: 1px solid #badbcc; color: #0f5132; }
+
+    /* Modals: never wider than the phone screen */
+    .m-app .modal-overlay { padding: 10px; }
+    .m-app .modal-overlay > div { max-width: 100%; box-sizing: border-box; }
+}
 .m-badge-dot {
     position: absolute; top: -6px; right: -12px;
     min-width: 16px; height: 16px; padding: 0 4px;

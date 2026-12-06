@@ -53,5 +53,6 @@ export const APP_PAGES = [
     { key: "attendance_register", label: "Attendance Register", path: "/attendance-register", icon: "📋", group: "Reports", description: "Printable monthly class attendance sheet with counts and percentages." },
     { key: "report_cards", label: "Report Cards", path: "/report-cards", icon: "📄", group: "Generate Cards", description: "Generate and download student report cards for published exams." },
     { key: "fee_statements", label: "Fee Statements", path: "/fee-statements", icon: "🧾", group: "Generate Cards", description: "View and download a student's fee statement." },
-    { key: "hall_tickets", label: "Hall Tickets", path: "/hall-tickets", icon: "🎫", group: "Generate Cards", description: "Generate exam hall tickets (coming soon)." }
+    { key: "hall_tickets", label: "Hall Tickets", path: "/hall-tickets", icon: "🎫", group: "Generate Cards", description: "Allocate exam seats and rooms, and print hall tickets." },
+    { key: "backup", label: "Backup & Restore", path: "/backup", icon: "▣", group: "Staff and Administration", description: "Create, download and restore database snapshots (admin only)." }
 ];

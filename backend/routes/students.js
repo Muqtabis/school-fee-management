@@ -3,6 +3,7 @@ const router = express.Router();
 const studentController = require("../controllers/studentController");
 const resultController = require("../controllers/resultController");
 const { requireRole, requireAdmin, requirePage } = require("../middleware/authMiddleware");
+const { writeLimiter } = require("../middleware/writeLimiter");
 const multer = require("multer");
 
 // Configure Multer for temp storage
@@ -13,6 +14,7 @@ const upload = multer({ dest: "uploads/" });
 // Admin bypasses; staff roles need the page assigned.
 // =====================================================
 router.use(requirePage("students"));
+router.use(writeLimiter);
 
 // =====================================================
 // LIST

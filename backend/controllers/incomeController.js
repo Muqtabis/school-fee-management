@@ -16,6 +16,9 @@ const logAudit =
 // incomes are added to the Net Balance on the dashboard.
 // =====================================================
 
+const pagination =
+    require("../utils/pagination");
+
 const activeIncomeCondition = `
     (
         status IS NULL
@@ -125,10 +128,20 @@ exports.getIncomes = (
     `;
 
 
-    const limit = Number(req.query.limit);
-    if (Number.isInteger(limit) && limit > 0) {
-        query += ` LIMIT ?`;
-        params.push(limit);
+    const pg = pagination.parse(req.query);
+    let countSql = null;
+    let countParams = params;
+    if (pg) {
+        countSql = `SELECT COUNT(*) AS total FROM (${query}) AS t`;
+        countParams = params.slice();
+        query += ` LIMIT ? OFFSET ?`;
+        params.push(pg.limit, pg.offset);
+    } else {
+        const limit = Number(req.query.limit);
+        if (Number.isInteger(limit) && limit > 0) {
+            query += ` LIMIT ?`;
+            params.push(limit);
+        }
     }
 
 
@@ -153,8 +166,12 @@ exports.getIncomes = (
 
             }
 
+            if (!pg) return res.json(rows);
 
-            res.json(rows);
+            db.get(countSql, countParams, (cErr, cRow) => {
+                if (cErr) return res.status(500).json({ success: false, message: "Unable to fetch incomes." });
+                pagination.envelope(res, rows, cRow?.total || 0, pg);
+            });
 
         }
     );

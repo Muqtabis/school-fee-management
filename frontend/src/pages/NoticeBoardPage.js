@@ -75,11 +75,15 @@ export default function NoticeBoardPage() {
 
     const shown = useMemo(() => {
         const q = search.trim().toLowerCase();
-        return notices.filter((n) =>
+        const filtered = notices.filter((n) =>
             (categoryFilter === "all" || n.category === categoryFilter) &&
             (!q || `${n.title} ${n.body} ${n.createdByName || ""}`.toLowerCase().includes(q))
         );
+        return { list: filtered, count: filtered.length };
     }, [notices, search, categoryFilter]);
+
+    const shownCount = shown.count;
+    const shownList = shown.list;
 
     const openNew = () => { setEditing(null); setForm(emptyForm()); setTab("manage"); };
     const openEdit = (n) => {
@@ -159,7 +163,7 @@ export default function NoticeBoardPage() {
                     </div>
 
                     <div className="exam-tabbar" style={{ marginTop: 16 }}>
-                        <button type="button" className={`exam-tab ${tab === "board" ? "exam-tab-active" : ""}`} onClick={() => setTab("board")}>Notice Board <span className="exam-badge">{notices.length}</span></button>
+                        <button type="button" className={`exam-tab ${tab === "board" ? "exam-tab-active" : ""}`} onClick={() => setTab("board")}>Notice Board <span className="exam-badge">{shownCount}</span></button>
                         {canManage && <button type="button" className={`exam-tab ${tab === "manage" ? "exam-tab-active" : ""}`} onClick={() => { setTab("manage"); if (!editing) setForm(emptyForm()); }}>Manage Notices</button>}
                     </div>
 
@@ -174,11 +178,11 @@ export default function NoticeBoardPage() {
                                 <button type="button" className="clear-btn" onClick={() => { setSearch(""); setCategoryFilter("all"); }}>Clear</button>
                             </div>
 
-                            {loading ? <p style={{ color: "#666", marginTop: 16 }}>Loading notices...</p> : shown.length === 0 ? (
+                            {loading ? <p style={{ color: "#666", marginTop: 16 }}>Loading notices...</p> : shownCount === 0 ? (
                                 <div className="settings-card" style={{ marginTop: 16 }}><div className="empty-state"><strong>No notices</strong><span>Nothing posted for your role in this range.</span></div></div>
                             ) : (
                                 <div className="cards" style={{ marginTop: 16 }}>
-                                    {shown.map((n) => (
+                                    {shownList.map((n) => (
                                         <div key={n.id} className="settings-card" style={{ flex: "1 1 260px", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "stretch" }}>
                                             <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
                                                 <strong style={{ flex: 1, fontSize: 15 }}>{n.pinned ? "Pinned: " : ""}{n.title}</strong>

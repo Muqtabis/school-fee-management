@@ -123,7 +123,7 @@ const PAGES = [
         key: "hall_tickets",
         label: "Hall Tickets",
         path: "/hall-tickets",
-        description: "Generate exam hall tickets."
+        description: "Allocate exam seats and rooms, and print hall tickets."
     },
     {
         key: "class_management",
@@ -196,6 +196,12 @@ const PAGES = [
         label: "Staff Attendance",
         path: "/teacher-attendance",
         description: "Mark and review attendance for all staff (teachers, accountant, manager, etc.) and generate reports."
+    },
+    {
+        key: "backup",
+        label: "Backup & Restore",
+        path: "/backup",
+        description: "Create, download and restore database snapshots. Admin only."
     }
 ];
 
@@ -247,7 +253,7 @@ const TEACHER_ROLE_PAGES = [
 
 // Pages that can NEVER be granted to principal/manager —
 // they stay admin-only no matter what.
-const ADMIN_ONLY_PAGES = ["users"];
+const ADMIN_ONLY_PAGES = ["users", "backup"];
 
 const ROLE_PAGE_KEYS = {
     accountant: STAFF_ROLE_PAGES,

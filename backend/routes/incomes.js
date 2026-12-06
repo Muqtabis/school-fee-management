@@ -20,11 +20,18 @@ const {
 } =
     require("../middleware/authMiddleware");
 
+const {
+    writeLimiter
+} =
+    require("../middleware/writeLimiter");
+
 
 // =====================================================
 // ADMIN + STAFF, WITH "incomes" PAGE ACCESS
 // (admin bypasses the page check)
 // =====================================================
+
+router.use(writeLimiter);
 
 router.use(
     requireRole(

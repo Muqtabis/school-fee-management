@@ -14,6 +14,11 @@ const {
 } =
     require("../middleware/authMiddleware");
 
+const {
+    writeLimiter
+} =
+    require("../middleware/writeLimiter");
+
 
 // =====================================================
 // ADMIN + STAFF, WITH "payments" PAGE ACCESS
@@ -33,6 +38,9 @@ router.use(
     requirePage("payments")
 );
 
+// Throttle data-changing requests only (GETs are skipped).
+router.use(writeLimiter);
+
 
 // =====================================================
 // PAYMENT LIST
@@ -42,6 +50,11 @@ router.use(
 router.get(
     "/",
     paymentController.getPayments
+);
+
+router.get(
+    "/counts",
+    paymentController.getPaymentCounts
 );
 
 

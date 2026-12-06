@@ -13,7 +13,10 @@ function PaymentsPage() {
     const { user } = useAuth();
     const isApprover = user?.role === "admin" || user?.role === "principal";
     const [payments, setPayments] = useState([]);
-    const [classes, setClasses] = useState([]); // NEW: Dynamic classes state
+    const [total, setTotal] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
+    const [counts, setCounts] = useState({ completed: 0, reversed: 0 });
+    const [classes, setClasses] = useState([]);
     const [showForm, setShowForm] = useState(false);
     const [filters, setFilters] = useState({
         search: "",
@@ -27,16 +30,23 @@ function PaymentsPage() {
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(20);
 
-    const completedPayments = useMemo(
-        () => payments.filter((p) => p.status !== "reversed"),
-        [payments]
-    );
-    const reversedPayments = useMemo(
-        () => payments.filter((p) => p.status === "reversed"),
-        [payments]
-    );
-    const activePayments = paymentTab === "reversed" ? reversedPayments : completedPayments;
-    const pagedPayments = activePayments.slice((page - 1) * limit, page * limit);
+    // Fetch counts for the tab badges.
+    const fetchCounts = async (customFilters = filters) => {
+        try {
+            const params = {};
+            if (customFilters.search) params.search = customFilters.search;
+            if (customFilters.className !== "All") params.className = customFilters.className;
+            if (customFilters.paymentMode !== "All") params.paymentMode = customFilters.paymentMode;
+            if (customFilters.dateFrom) params.dateFrom = customFilters.dateFrom;
+            if (customFilters.dateTo) params.dateTo = customFilters.dateTo;
+            const res = await api.get("/payments/counts", { params });
+            setCounts({ completed: res.data?.completed || 0, reversed: res.data?.reversed || 0 });
+        } catch (error) { /* ignore */ }
+    };
+
+    useEffect(() => {
+        fetchCounts();
+    }, []);
 
     useEffect(() => {
         loadInitialData();
@@ -46,7 +56,7 @@ function PaymentsPage() {
         await Promise.all([
             fetchPayments(),
             fetchActiveYear(),
-            fetchClasses(), // Fetching dynamic classes concurrently
+            fetchClasses(),
             fetchReverseRequests()
         ]);
     };
@@ -70,26 +80,38 @@ function PaymentsPage() {
         }
     };
 
-    const fetchPayments = async (customFilters = filters) => {
+    const fetchPayments = async (customFilters = filters, customPage = page, customLimit = limit) => {
         try {
-            const params = {};
+            const params = { ...customFilters, page: customPage, limit: customLimit };
             if (customFilters.search) params.search = customFilters.search;
             if (customFilters.className !== "All") params.className = customFilters.className;
             if (customFilters.paymentMode !== "All") params.paymentMode = customFilters.paymentMode;
             if (customFilters.dateFrom) params.dateFrom = customFilters.dateFrom;
             if (customFilters.dateTo) params.dateTo = customFilters.dateTo;
 
-            const res = await api.get("/payments", { params });
-            setPayments(Array.isArray(res.data) ? res.data : []);
+            const res = await api.get("/payments", { params: { page: customPage, limit: customLimit, ...params, search: customFilters.search, className: customFilters.className, paymentMode: customFilters.paymentMode, dateFrom: customFilters.dateFrom, dateTo: customFilters.dateTo } });
+            const data = res.data;
+            if (data && data.rows) {
+                setPayments(data.rows);
+                setTotal(data.total || 0);
+                setTotalPages(data.pages || 1);
+            } else {
+                setPayments(Array.isArray(data) ? data : []);
+            }
+            setPage(customPage);
         } catch (error) {
             console.error("Unable to fetch payments:", error);
         }
     };
 
     const handleFilterChange = (e) => {
-        const newFilters = { ...filters, [e.target.name]: e.target.value };
+        const name = e.target.name;
+        const value = e.target.value;
+        const newFilters = { ...filters, [name]: value };
         setFilters(newFilters);
-        fetchPayments(newFilters);
+        setPage(1);
+        fetchPayments(newFilters, 1, limit);
+        fetchCounts(newFilters);
     };
 
     const clearFilters = () => {
@@ -101,15 +123,15 @@ function PaymentsPage() {
             dateTo: ""
         };
         setFilters(cleared);
-        fetchPayments(cleared);
+        setPage(1);
+        fetchPayments(cleared, 1, limit);
+        fetchCounts(cleared);
     };
 
     const addPayment = () => {
         setShowForm(true);
     };
 
-    // Reverse flow: centered PromptDialog replaces the old
-    // window.prompt + window.confirm pair.
     const [reverseTarget, setReverseTarget] = useState(null);
     const [reasonTarget, setReasonTarget] = useState(null);
     const [savingReason, setSavingReason] = useState(false);
@@ -150,7 +172,6 @@ function PaymentsPage() {
         setReverseTarget(payment);
     };
 
-    // Edit opens the existing PaymentForm modal in edit mode (prefilled).
     const openEditPayment = (payment) => {
         setEditPayment(payment);
         setShowForm(true);
@@ -207,6 +228,16 @@ function PaymentsPage() {
             toast(error.response?.data?.message || "Unable to review request.");
         }
     };
+
+    const displayPayments = useMemo(() => {
+        if (paymentTab === "completed") {
+            return payments.filter((p) => p.status !== "reversed");
+        } else if (paymentTab === "reversed") {
+            return payments.filter((p) => p.status === "reversed");
+        } else {
+            return [];
+        }
+    }, [payments, paymentTab]);
 
     return (
         <div className="dashboard p-cta-page">
@@ -267,14 +298,13 @@ function PaymentsPage() {
                         <button className="clear-btn" onClick={clearFilters}>Clear</button>
                     </div>
 
-                    {/* Tabs — Completed / Reversed / Reverse Requests (approvers only) */}
                     <div className="exam-tabbar" style={{ marginTop: "20px" }}>
                         <button
                             type="button"
                             className={`exam-tab ${paymentTab === "completed" ? "exam-tab-active" : ""}`}
                             onClick={() => setPaymentTab("completed")}
                         >
-                            Completed <span className="exam-badge">{completedPayments.length}</span>
+                            Completed <span className="exam-badge">{counts.completed}</span>
                         </button>
                         {isApprover && (
                             <button
@@ -282,7 +312,7 @@ function PaymentsPage() {
                                 className={`exam-tab ${paymentTab === "reversed" ? "exam-tab-active" : ""}`}
                                 onClick={() => setPaymentTab("reversed")}
                             >
-                                Reversed <span className="exam-badge">{reversedPayments.length}</span>
+                                Reversed <span className="exam-badge">{counts.reversed}</span>
                             </button>
                         )}
                         {isApprover && (
@@ -369,16 +399,16 @@ function PaymentsPage() {
 
                     {paymentTab === "completed" && (
                         <div style={{ marginTop: "14px" }}>
-                            <SummaryTable payments={pagedPayments} onReverse={reversePayment} onEdit={openEditPayment} />
+                            <SummaryTable payments={displayPayments} onReverse={reversePayment} onEdit={openEditPayment} />
                         </div>
                     )}
                     {paymentTab === "reversed" && isApprover && (
                         <div style={{ marginTop: "14px" }}>
-                            <SummaryTable payments={pagedPayments} onReverse={reversePayment} onEdit={openEditPayment} onEditReason={isApprover ? (p) => setReasonTarget(p) : undefined} />
+                            <SummaryTable payments={displayPayments} onReverse={reversePayment} onEdit={openEditPayment} onEditReason={isApprover ? (p) => setReasonTarget(p) : undefined} />
                         </div>
                     )}
                     {(paymentTab === "completed" || paymentTab === "reversed") && (
-                        <Pagination page={page} pages={Math.ceil(activePayments.length / limit)} total={activePayments.length} limit={limit} onPage={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
+                        <Pagination page={page} pages={totalPages} total={total} limit={limit} onPage={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
                     )}
                 </div>
             </div>
@@ -389,7 +419,7 @@ function PaymentsPage() {
                 onClick={addPayment}
                 aria-label="Collect Fee"
             >
-                ï¼‹ Collect Fee
+                + Collect Fee
             </button>
 
             {showForm && (
@@ -404,7 +434,7 @@ function PaymentsPage() {
                 message={
                     reverseTarget
                         ? `Student: ${reverseTarget.studentName || "-"}\n` +
-                          `Amount: â‚¹${Number(reverseTarget.amount || 0).toLocaleString("en-IN")}\n` +
+                          `Amount: ₹${Number(reverseTarget.amount || 0).toLocaleString("en-IN")}\n` +
                           `Academic year: ${reverseTarget.academicYearName || activeYear || "-"}`
                         : ""
                 }

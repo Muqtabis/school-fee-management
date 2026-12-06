@@ -2,6 +2,10 @@ const express = require("express");
 const router = express.Router();
 const c = require("../controllers/noticeController");
 const { requireRole } = require("../middleware/authMiddleware");
+const { writeLimiter } = require("../middleware/writeLimiter");
+
+// Throttles POST/PUT/DELETE only; notice reads stay unlimited.
+router.use(writeLimiter);
 
 // READ — every logged-in staff member (admin, principal, manager,
 // accountant, teacher, supporting_teacher) can see notices.

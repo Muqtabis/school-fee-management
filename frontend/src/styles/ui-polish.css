@@ -780,7 +780,6 @@ tr.tc-selected td { font-weight: 700; }
     align-items: start;
 }
 .card-workspace-single { grid-template-columns: minmax(0, 1fr); }
-.card-workspace-picker { max-height: 84vh; overflow-y: auto; }
 /* The picker is a narrow column: one compact student per row. */
 .card-workspace-picker .cards { grid-template-columns: 1fr !important; gap: 8px; }
 .card-workspace-picker .dashboard-card { display: block; padding: 12px 14px; }

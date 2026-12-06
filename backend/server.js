@@ -18,7 +18,7 @@ const app = express();
 // Behind nginx on the Azure VM the app sees one reverse-proxy hop. Trust exactly
 // that hop so req.ip resolves to the real client (via X-Forwarded-For) and the
 // login/password rate limiters bucket per-client instead of lumping every request
-// under nginx's single IP. Trust ONE hop only — never `true` — to avoid letting a
+// under nginx's single IP. Trust ONE hop only â€” never `true` â€” to avoid letting a
 // client spoof X-Forwarded-For past the limiter.
 app.set("trust proxy", 1);
 
@@ -33,7 +33,6 @@ app.use(
         origin: [
             "http://localhost:3000",
             "https://wonderful-hill-06e76ae10.7.azurestaticapps.net", // Your Azure Frontend
-            "https://theageschool.org",
             "https://www.theageschool.org"
         ],
         credentials: true
@@ -115,6 +114,16 @@ app.use(
 );
 
 app.use(
+    "/backup",
+    require("./routes/backup")
+);
+
+app.use(
+    "/hall-tickets",
+    require("./routes/hallTickets")
+);
+
+app.use(
     "/documents",
     require("./routes/documents")
 );
@@ -129,7 +138,7 @@ app.use(
     require("./routes/expenses")
 );
 
-// Non-fee school income (donations, grants ...) — feeds the
+// Non-fee school income (donations, grants ...) â€” feeds the
 // dashboard Net Balance.
 app.use(
     "/incomes",

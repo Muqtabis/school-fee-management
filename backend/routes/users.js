@@ -14,6 +14,13 @@ const {
 } =
     require("../middleware/authMiddleware");
 
+const {
+    sensitiveWriteLimiter
+} =
+    require("../middleware/writeLimiter");
+
+router.use(sensitiveWriteLimiter);
+
 
 // =====================================================
 // CHANGE OWN PASSWORD (any authenticated user)

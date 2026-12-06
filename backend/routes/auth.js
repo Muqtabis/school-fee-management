@@ -49,6 +49,19 @@ const passwordResetLimiter = rateLimit({
     }
 });
 
+// Login-adjacent read endpoints (profile / page grants). Generous limit —
+// these are called on every app load, so this only stops genuine abuse.
+const sessionLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 120,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many session requests. Please slow down."
+    }
+});
+
 
 // =====================================================
 // LOGIN
@@ -103,6 +116,7 @@ router.post(
 
 router.get(
     "/profile",
+    sessionLimiter,
     authenticateToken,
     authController.profile
 );
@@ -118,6 +132,7 @@ router.get(
 
 router.get(
     "/me/pages",
+    sessionLimiter,
     authenticateToken,
     userController.getMyPages
 );

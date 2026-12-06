@@ -3,6 +3,7 @@ const logAudit = require("../utils/auditLogger");
 const XLSX = require("xlsx");
 const archiver = require("archiver");
 const { generateReceiptBuffer, receiptFileName, safeName } = require("../utils/receiptPdf");
+const pagination = require("../utils/pagination");
 
 const activePaymentCondition = `
     (
@@ -20,10 +21,48 @@ const runQ = (sql, params = []) =>
     new Promise((resolve, reject) => db.run(sql, params, function (e) { return e ? reject(e) : resolve(this); }));
 
 // =====================================================
+// PAYMENT COUNTS
+// =====================================================
+exports.getPaymentCounts = (req, res) => {
+    const { search, className, paymentMode, dateFrom, dateTo } = req.query;
+    let baseSql = `
+        FROM payments
+        LEFT JOIN students ON payments.studentId = students.id
+        WHERE 1 = 1
+    `;
+    const params = [];
+    if (search) {
+        baseSql += ` AND (LOWER(students.studentName) LIKE LOWER(?) OR LOWER(students.rollNumber) LIKE LOWER(?) OR LOWER(students.className) LIKE LOWER(?))`;
+        const val = `%${search}%`;
+        params.push(val, val, val);
+    }
+    if (className && className !== "All") { baseSql += ` AND students.className = ?`; params.push(className); }
+    if (paymentMode && paymentMode !== "All") { baseSql += ` AND payments.paymentMode = ?`; params.push(paymentMode); }
+    if (dateFrom) { baseSql += ` AND payments.paymentDate >= ?`; params.push(dateFrom); }
+    if (dateTo) { baseSql += ` AND payments.paymentDate <= ?`; params.push(dateTo); }
+
+    const sql = `
+        SELECT
+            SUM(CASE WHEN (payments.status IS NULL OR payments.status != 'reversed') THEN 1 ELSE 0 END) AS completed,
+            SUM(CASE WHEN payments.status = 'reversed' THEN 1 ELSE 0 END) AS reversed
+        ${baseSql}
+    `;
+
+    db.get(sql, params, (err, row) => {
+        if (err) { console.error("Get Payment Counts Error:", err); return res.status(500).json({ success: false, message: "Unable to load counts." }); }
+        res.json({
+            completed: row?.completed || 0,
+            reversed: row?.reversed || 0
+        });
+    });
+};
+
+
+// =====================================================
 // GET PAYMENTS
 // =====================================================
 exports.getPayments = (req, res) => {
-    const { search, studentId, className, paymentMode, dateFrom, dateTo } = req.query;
+    const { search, studentId, className, paymentMode, dateFrom, dateTo, status } = req.query;
     let sql = `
         SELECT payments.*, students.studentName, students.rollNumber, students.className, students.fatherName,
                students.status AS studentStatus, ay.name AS academicYearName
@@ -45,19 +84,42 @@ exports.getPayments = (req, res) => {
     if (paymentMode && paymentMode !== "All") { sql += ` AND payments.paymentMode = ?`; params.push(paymentMode); }
     if (dateFrom) { sql += ` AND payments.paymentDate >= ?`; params.push(dateFrom); }
     if (dateTo) { sql += ` AND payments.paymentDate <= ?`; params.push(dateTo); }
+
+    if (status) {
+        if (status === "reversed") {
+            sql += ` AND payments.status = 'reversed'`;
+        } else {
+            sql += ` AND (payments.status IS NULL OR payments.status != 'reversed')`;
+        }
+    }
+
     sql += ` ORDER BY payments.paymentDate DESC, payments.id DESC`;
 
-    // Optional LIMIT so callers that only need recent rows (e.g. the dashboard)
-    // don't pull the entire table. Unlimited by default for existing callers.
-    const limit = Number(req.query.limit);
-    if (Number.isInteger(limit) && limit > 0) {
-        sql += ` LIMIT ?`;
-        params.push(limit);
+    // Server-side pagination when `page` is supplied. Existing callers that
+    // only pass `limit` (dashboard, reports) keep the original array shape.
+    const pg = pagination.parse(req.query);
+    let countSql = null;
+    let countParams = params;
+    if (pg) {
+        countSql = `SELECT COUNT(*) AS total FROM (${sql}) AS t`;
+        countParams = params.slice();
+        sql += ` LIMIT ? OFFSET ?`;
+        params.push(pg.limit, pg.offset);
+    } else {
+        const limit = Number(req.query.limit);
+        if (Number.isInteger(limit) && limit > 0) {
+            sql += ` LIMIT ?`;
+            params.push(limit);
+        }
     }
 
     db.all(sql, params, (err, rows) => {
         if (err) { console.error("Get Payments Error:", err); return res.status(500).json({ success: false, message: "Unable to load payments." }); }
-        res.json(rows);
+        if (!pg) return res.json(rows);
+        db.get(countSql, countParams, (cErr, cRow) => {
+            if (cErr) { console.error("Count Payments Error:", cErr); return res.status(500).json({ success: false, message: "Unable to load payments." }); }
+            pagination.envelope(res, rows, cRow?.total || 0, pg);
+        });
     });
 };
 

@@ -9,12 +9,15 @@ const {
     requireAdmin,
     requirePage
 } = require("../middleware/authMiddleware");
+const { writeLimiter } = require("../middleware/writeLimiter");
 
 // =====================================================
 // ALLOWED ROLES
 // ADMIN + STAFF, WITH "fees" PAGE ACCESS
 // (admin bypasses the page check)
 // =====================================================
+
+router.use(writeLimiter);
 
 router.use(
     requireRole(

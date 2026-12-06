@@ -4,6 +4,9 @@ const db =
 const logAudit =
     require("../utils/auditLogger");
 
+const pagination =
+    require("../utils/pagination");
+
 
 const activeExpenseCondition = `
     (
@@ -112,11 +115,21 @@ exports.getExpenses = (
     `;
 
 
-    // Optional LIMIT so the dashboard can fetch only recent rows.
-    const limit = Number(req.query.limit);
-    if (Number.isInteger(limit) && limit > 0) {
-        query += ` LIMIT ?`;
-        params.push(limit);
+    // Server-side pagination when `page` is supplied; legacy array otherwise.
+    const pg = pagination.parse(req.query);
+    let countSql = null;
+    let countParams = params;
+    if (pg) {
+        countSql = `SELECT COUNT(*) AS total FROM (${query}) AS t`;
+        countParams = params.slice();
+        query += ` LIMIT ? OFFSET ?`;
+        params.push(pg.limit, pg.offset);
+    } else {
+        const limit = Number(req.query.limit);
+        if (Number.isInteger(limit) && limit > 0) {
+            query += ` LIMIT ?`;
+            params.push(limit);
+        }
     }
 
 
@@ -141,8 +154,12 @@ exports.getExpenses = (
 
             }
 
+            if (!pg) return res.json(rows);
 
-            res.json(rows);
+            db.get(countSql, countParams, (cErr, cRow) => {
+                if (cErr) return res.status(500).json({ success: false, message: "Unable to fetch expenses." });
+                pagination.envelope(res, rows, cRow?.total || 0, pg);
+            });
 
         }
     );
@@ -993,6 +1010,34 @@ exports.expenseSummary = (
         }
     );
 
+};
+
+
+exports.getExpenseCounts = (req, res) => {
+    const { search, category, startDate, endDate } = req.query;
+
+    let query = `SELECT * FROM expenses WHERE 1 = 1`;
+    const params = [];
+
+    if (category && category !== "all") { query += ` AND category = ?`; params.push(category); }
+    if (search) {
+        query += ` AND (expenseName LIKE ? OR paidTo LIKE ? OR description LIKE ?)`;
+        const val = `%${search}%`;
+        params.push(val, val, val);
+    }
+    if (startDate) { query += ` AND expenseDate >= ?`; params.push(startDate); }
+    if (endDate) { query += ` AND expenseDate <= ?`; params.push(endDate); }
+
+    const sql = `
+        SELECT
+            COUNT(*) FILTER (WHERE status IS NULL OR status != 'reversed') AS completed,
+            COUNT(*) FILTER (WHERE status = 'reversed') AS reversed
+        FROM (${query}) AS t`;
+
+    db.get(sql, params, (err, row) => {
+        if (err) return res.status(500).json({ success: false, message: "Unable to load counts." });
+        res.json({ completed: row?.completed || 0, reversed: row?.reversed || 0 });
+    });
 };
 
 

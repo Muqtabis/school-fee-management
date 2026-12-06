@@ -563,7 +563,25 @@ async function runInitializeDatabase() {
             )
         `);
 
-        // RESULT NOTIFICATIONS — one row per marksheet send attempt.
+        // HALL TICKETS — seat/room allocation per (exam, student).
+    await run(`
+        CREATE TABLE IF NOT EXISTS hall_tickets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            examId INTEGER NOT NULL,
+            studentId INTEGER NOT NULL,
+            seatNumber TEXT,
+            roomNumber TEXT,
+            status TEXT NOT NULL DEFAULT 'allocated',
+            createdBy INTEGER,
+            createdByName TEXT,
+            createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(examId, studentId),
+            FOREIGN KEY(examId) REFERENCES exams(id) ON DELETE CASCADE,
+            FOREIGN KEY(studentId) REFERENCES students(id)
+        )
+    `);
+
+    // RESULT NOTIFICATIONS — one row per marksheet send attempt.
         // Kept separate from the fee "notifications" table so the
         // existing notifications UI is untouched.
         await run(`
@@ -603,9 +621,9 @@ async function runInitializeDatabase() {
     await addColumnIfMissing("holidays", "noticeId", "INTEGER");
 
         // Sundays are pre-coded: never stored as declarations or per-staff rows.
+        // The attendance DELETEs are applied after both attendance tables exist
+        // (fresh databases hit this block before the tables are created).
         await run(`DELETE FROM holidays WHERE type = 'weekly' OR strftime('%w', holidayDate) = '0'`);
-        await run(`DELETE FROM teacher_attendance WHERE status = 'holiday' AND strftime('%w', attendanceDate) = '0'`);
-        await run(`DELETE FROM student_attendance WHERE status = 'holiday' AND strftime('%w', attendanceDate) = '0'`);
 
         // TEACHER ATTENDANCE — one row per (teacher, day).
         await run(`
@@ -658,6 +676,11 @@ async function runInitializeDatabase() {
                 FOREIGN KEY(markedBy) REFERENCES users(id)
             )
         `);
+
+        // Sundays are pre-coded in attendance too. Runs here because both
+        // attendance tables are now guaranteed to exist.
+        await run(`DELETE FROM teacher_attendance WHERE status = 'holiday' AND strftime('%w', attendanceDate) = '0'`);
+        await run(`DELETE FROM student_attendance WHERE status = 'holiday' AND strftime('%w', attendanceDate) = '0'`);
 
         // STUDENT ATTENDANCE LOCKS — one row per (class, day) while that
         // class-day is locked. Mirrors the teacher attendance lock: a
@@ -1529,6 +1552,34 @@ async function createIndexes() {
     await run(`CREATE INDEX IF NOT EXISTS idx_subject_teacher_assignments_subject ON subject_teacher_assignments(subjectId)`);
     await run(`CREATE INDEX IF NOT EXISTS idx_co_scholastic_marks_exam ON co_scholastic_marks(examId)`);
     await run(`CREATE INDEX IF NOT EXISTS idx_student_term_meta_exam ON student_term_meta(examId)`);
+
+    // Performance pass: indexes for the newer modules and the columns used
+    // by the paginated list endpoints / heavy reports.
+    await run(`CREATE INDEX IF NOT EXISTS idx_incomes_date ON incomes(incomeDate)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_incomes_category ON incomes(category)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_incomes_status ON incomes(status)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_notices_created ON notices(createdAt)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_notices_expiry ON notices(expiryDate)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_notices_pinned ON notices(pinned)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_notice_reads_notice ON notice_reads(noticeId)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_notice_reads_user ON notice_reads(userId)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_notice_acks_notice ON notice_acks(noticeId)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_generated_cards_type ON generated_cards(cardType)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_generated_cards_student ON generated_cards(studentId)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_generated_cards_created ON generated_cards(createdAt)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_generated_cards_class ON generated_cards(className)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_test_subjects_test ON test_subjects(testId)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_students_status ON students(status)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_students_category ON students(studentCategory)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_fee_accounts_enrollment ON student_fee_accounts(enrollmentId)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(createdAt)`);
+
+    // Hall tickets — exam/student lookups and filter by room/status.
+    await run(`CREATE INDEX IF NOT EXISTS idx_hall_tickets_exam ON hall_tickets(examId)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_hall_tickets_student ON hall_tickets(studentId)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_hall_tickets_exam_student ON hall_tickets(examId, studentId)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_hall_tickets_room ON hall_tickets(roomNumber)`);
+    await run(`CREATE INDEX IF NOT EXISTS idx_hall_tickets_status ON hall_tickets(status)`);
 }
 
 // =====================================================

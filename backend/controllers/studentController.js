@@ -3,6 +3,7 @@ const { runQuery, allQuery } = require("../db");
 const logAudit = require("../utils/auditLogger");
 const xlsx = require("xlsx");
 const fs = require("fs");
+const pagination = require("../utils/pagination");
 
 // =====================================================
 // ENROLLMENT / FEE-ACCOUNT SYNC
@@ -234,7 +235,7 @@ exports.getStudentCounts = async (req, res) => {
 // GET ALL STUDENTS
 // =====================================================
 exports.getStudents = (req, res) => {
-    const { className, search, status, includeArchived } = req.query;
+    const { className, search, status, includeArchived, category } = req.query;
 
     let sql = `SELECT * FROM students WHERE 1 = 1`;
     const params = [];
@@ -275,6 +276,19 @@ exports.getStudents = (req, res) => {
         params.push(searchValue, searchValue, searchValue, searchValue, searchValue, searchValue, searchValue);
     }
 
+    if (category && category !== "All") {
+        sql += ` AND COALESCE(studentCategory, 'general') = ?`;
+        params.push(category);
+    }
+
+    // Optional explicit sort used by the paginated Students page. The default
+    // class-first ordering is preserved for all existing callers.
+    const sort = String(req.query.sort || "");
+    if (sort === "name") {
+        sql += ` ORDER BY LOWER(COALESCE(studentName, '')) ASC, id ASC`;
+    } else if (sort === "roll") {
+        sql += ` ORDER BY CAST(NULLIF(rollNumber, '') AS INTEGER) ASC, rollNumber ASC, id ASC`;
+    } else {
     sql += `
         ORDER BY
             CASE
@@ -298,12 +312,27 @@ exports.getStudents = (req, res) => {
             CAST(NULLIF(rollNumber, '') AS INTEGER) ASC,
             rollNumber ASC
     `;
+    }
+
+    const pg = pagination.parse(req.query);
+    let countSql = null;
+    let countParams = params;
+    if (pg) {
+        countSql = `SELECT COUNT(*) AS total FROM (${sql}) AS t`;
+        countParams = params.slice();
+        sql += ` LIMIT ? OFFSET ?`;
+        params.push(pg.limit, pg.offset);
+    }
 
     db.all(sql, params, (err, rows) => {
         if (err) {
             return res.status(500).json({ success: false, message: "Unable to fetch students." });
         }
-        res.json(rows);
+        if (!pg) return res.json(rows);
+        db.get(countSql, countParams, (cErr, cRow) => {
+            if (cErr) return res.status(500).json({ success: false, message: "Unable to fetch students." });
+            pagination.envelope(res, rows, cRow?.total || 0, pg);
+        });
     });
 };
 

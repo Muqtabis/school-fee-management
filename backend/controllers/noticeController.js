@@ -6,6 +6,7 @@
 const db = require("../db");
 const logAudit = require("../utils/auditLogger");
 const { syncNoticeAttendance, removeNoticeAttendance } = require("./attendanceController");
+const pagination = require("../utils/pagination");
 
 const AUDIENCES = ["all", "admin", "principal", "manager", "accountant", "teacher", "supporting_teacher"];
 const CATEGORIES = ["general", "academic", "event", "fee", "holiday", "half_day", "transport"];
@@ -77,7 +78,11 @@ exports.listNotices = async (req, res) => {
             const mine = await allQ(`SELECT 1 FROM notice_acks WHERE noticeId=? AND userId=?`, [n.id, req.user.id]);
             allowed.push({ ...n, status, hasAcked: mine.length > 0 });
         }
-        res.json(allowed);
+        // Audience checks are per-notice, so slice after filtering. Notices are
+        // a small table; the total still reflects exactly what the user can see.
+        const pg = pagination.parse(req.query);
+        if (!pg) return res.json(allowed);
+        pagination.envelope(res, allowed.slice(pg.offset, pg.offset + pg.limit), allowed.length, pg);
     } catch (e) {
         console.error("List notices error:", e);
         res.status(500).json({ success: false, message: "Unable to load notices." });
