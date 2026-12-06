@@ -33,7 +33,8 @@ app.use(
         origin: [
             "http://localhost:3000",
             "https://wonderful-hill-06e76ae10.7.azurestaticapps.net", // Your Azure Frontend
-            "https://www.theageschool.org"
+            "https://www.theageschool.org",
+            "https://theageschool.org"
         ],
         credentials: true
     })
